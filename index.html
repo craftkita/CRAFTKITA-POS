@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Online Shop POS — Laporan & Keuangan</title>
+  <title>Online Shop POS — M-Banking Dashboard</title>
   
   <!-- Memuat Plus Jakarta Sans Lengkap (Mendukung Stylistic Set SS03) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
@@ -29,7 +29,7 @@
     }
   </script>
 
-  <!-- Supabase JS Client & XLSX-JS-Style (Mendukung Styling Bold, Warna, Border Excel) -->
+  <!-- Supabase JS Client & XLSX-JS-Style (Export Excel Premium) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 
@@ -46,7 +46,6 @@
     ::-webkit-scrollbar-track { background: #0B0F19; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
     
-    /* Warna ikon kalender agar terlihat jelas di dark mode */
     input[type="date"]::-webkit-calendar-picker-indicator,
     input[type="month"]::-webkit-calendar-picker-indicator {
       filter: invert(1);
@@ -72,10 +71,7 @@
       </div>
 
       <div class="flex items-center gap-2.5">
-        <button onclick="openHistoryModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700 transition flex items-center gap-2">
-          <span>Laporan & Excel</span>
-        </button>
-        <button id="admin-btn" onclick="toggleAdminMode()" class="px-3.5 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 text-sm font-semibold transition">
+        <button id="admin-btn" onclick="toggleAdminMode()" class="px-4 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 text-sm font-semibold transition">
           Login Admin
         </button>
       </div>
@@ -83,59 +79,149 @@
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-6 space-y-6">
     
-    <!-- Kolom Kiri: Katalog Produk -->
-    <section class="lg:col-span-7 flex flex-col gap-4">
-      <div class="bg-cardbg border border-borderdark rounded-2xl p-4 sm:p-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <h2 class="font-bold text-base sm:text-lg">Katalog Produk</h2>
-          <div class="flex items-center gap-2">
-            <input type="text" id="search-input" oninput="renderProducts()" placeholder="Cari nama produk..." 
-              class="w-full sm:w-56 px-3.5 py-2 rounded-xl bg-darkbg border border-borderdark text-sm focus:outline-none focus:border-indigo-500">
-            <button id="add-product-btn" onclick="openProductModal()" class="hidden shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
-              + Produk
+    <!-- ========================================================== -->
+    <!-- KARTU LAPORAN PENGHASILAN ALA M-BANKING (DASHBOARD DEPAN)  -->
+    <!-- ========================================================== -->
+    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 border border-indigo-400/20 p-5 sm:p-7 shadow-2xl shadow-indigo-950/50">
+      <!-- Dekorasi Cahaya Latar Belakang -->
+      <div class="pointer-events-none absolute -right-16 -top-16 w-64 h-64 rounded-full bg-indigo-400/20 blur-3xl"></div>
+      <div class="pointer-events-none absolute -left-16 -bottom-20 w-64 h-64 rounded-full bg-emerald-400/10 blur-3xl"></div>
+
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        
+        <!-- Bagian Kiri: Saldo / Total Penghasilan & Tombol Mata (Hide/Show) -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-[11px] font-bold tracking-wide uppercase text-indigo-100">
+              Laporan Penghasilan
+            </span>
+            <span id="mbanking-period-badge" class="text-xs font-medium text-indigo-200">
+              Hari Ini
+            </span>
+          </div>
+
+          <div class="flex items-center gap-3.5">
+            <h2 id="mbanking-revenue" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+              Rp 0
+            </h2>
+            <!-- Tombol Ikon Mata (Hide / Show Nominal) -->
+            <button onclick="toggleHideNominal()" title="Sembunyikan / Tampilkan Nominal" 
+              class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition border border-white/10">
+              <!-- Ikon Mata Terbuka -->
+              <svg id="eye-open-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <!-- Ikon Mata Tertutup -->
+              <svg id="eye-closed-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Statistik Ringkas Ala Mutasi M-Banking -->
+          <div class="flex flex-wrap items-center gap-4 pt-1 text-xs sm:text-sm text-indigo-100/90">
+            <div class="flex items-center gap-1.5 bg-black/20 px-3 py-1.5 rounded-xl border border-white/10">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>Transaksi: <strong id="mbanking-trx-count" class="text-white">0</strong></span>
+            </div>
+            <div class="flex items-center gap-1.5 bg-black/20 px-3 py-1.5 rounded-xl border border-white/10">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span>Terjual: <strong id="mbanking-items-sold" class="text-white">0 pcs</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bagian Kanan: Filter Periode & Tombol Aksi Cepat -->
+        <div class="flex flex-col sm:items-end justify-between gap-3.5 bg-black/20 backdrop-blur-md p-4 rounded-2xl border border-white/10">
+          <!-- Tab Filter Hari / Bulan / Tahun / Semua -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="setFilterMode('daily')" id="dash-filter-daily" class="dash-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-indigo-900 shadow transition">Harian</button>
+            <button onclick="setFilterMode('monthly')" id="dash-filter-monthly" class="dash-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-white hover:bg-white/20 transition">Bulanan</button>
+            <button onclick="setFilterMode('yearly')" id="dash-filter-yearly" class="dash-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-white hover:bg-white/20 transition">Tahunan</button>
+            <button onclick="setFilterMode('all')" id="dash-filter-all" class="dash-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-white hover:bg-white/20 transition">Semua</button>
+          </div>
+
+          <!-- Pemilih Tanggal / Bulan / Tahun -->
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+            <input type="date" id="dash-input-daily" onchange="syncAndApplyFilter('daily', this.value)" class="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-white/15 text-xs font-semibold text-white focus:outline-none">
+            <input type="month" id="dash-input-monthly" onchange="syncAndApplyFilter('monthly', this.value)" class="hidden px-3 py-1.5 rounded-xl bg-slate-900/80 border border-white/15 text-xs font-semibold text-white focus:outline-none">
+            <select id="dash-input-yearly" onchange="syncAndApplyFilter('yearly', this.value)" class="hidden px-3 py-1.5 rounded-xl bg-slate-900/80 border border-white/15 text-xs font-semibold text-white focus:outline-none"></select>
+          </div>
+
+          <!-- Tombol Aksi Mutasi & Export Excel -->
+          <div class="flex items-center gap-2 w-full sm:w-auto pt-1">
+            <button onclick="openHistoryModal()" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/15 transition">
+              Mutasi Transaksi
+            </button>
+            <button onclick="exportToExcel()" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-emerald-950/30 transition">
+              Export Excel
             </button>
           </div>
         </div>
 
-        <!-- Grid Produk -->
-        <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[65vh] overflow-y-auto pr-1"></div>
       </div>
     </section>
 
-    <!-- Kolom Kanan: Keranjang / Kalkulator POS -->
-    <section class="lg:col-span-5 flex flex-col">
-      <div class="bg-cardbg border border-borderdark rounded-2xl p-4 sm:p-5 flex flex-col h-full justify-between sticky top-24">
-        <div>
-          <div class="flex items-center justify-between pb-3 border-b border-borderdark">
-            <h2 class="font-bold text-base sm:text-lg">Pesanan Saat Ini</h2>
-            <button onclick="clearCart()" class="text-xs text-rose-400 hover:text-rose-300 font-medium">Kosongkan</button>
+    <!-- ========================================================== -->
+    <!-- GRID UTAMA: KATALOG PRODUK & KERANJANG POS                 -->
+    <!-- ========================================================== -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Kolom Kiri: Katalog Produk -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <div class="bg-cardbg border border-borderdark rounded-2xl p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <h2 class="font-bold text-base sm:text-lg">Katalog Produk</h2>
+            <div class="flex items-center gap-2">
+              <input type="text" id="search-input" oninput="renderProducts()" placeholder="Cari nama produk..." 
+                class="w-full sm:w-56 px-3.5 py-2 rounded-xl bg-darkbg border border-borderdark text-sm focus:outline-none focus:border-indigo-500">
+              <button id="add-product-btn" onclick="openProductModal()" class="hidden shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
+                + Produk
+              </button>
+            </div>
           </div>
 
-          <!-- Daftar Item Keranjang -->
-          <div id="cart-list" class="my-4 space-y-2.5 max-h-[45vh] overflow-y-auto pr-1">
-            <p class="text-sm text-slate-400 text-center py-8">Belum ada item dipilih.</p>
+          <!-- Grid Produk -->
+          <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+
+      <!-- Kolom Kanan: Keranjang / Kalkulator POS -->
+      <section class="lg:col-span-5 flex flex-col">
+        <div class="bg-cardbg border border-borderdark rounded-2xl p-4 sm:p-5 flex flex-col h-full justify-between sticky top-24">
+          <div>
+            <div class="flex items-center justify-between pb-3 border-b border-borderdark">
+              <h2 class="font-bold text-base sm:text-lg">Pesanan Saat Ini</h2>
+              <button onclick="clearCart()" class="text-xs text-rose-400 hover:text-rose-300 font-medium">Kosongkan</button>
+            </div>
+
+            <!-- Daftar Item Keranjang -->
+            <div id="cart-list" class="my-4 space-y-2.5 max-h-[42vh] overflow-y-auto pr-1">
+              <p class="text-sm text-slate-400 text-center py-8">Belum ada item dipilih.</p>
+            </div>
+          </div>
+
+          <!-- Ringkasan & Tombol Checkout -->
+          <div class="pt-4 border-t border-borderdark space-y-4">
+            <div class="flex items-center justify-between text-sm text-slate-400">
+              <span>Total Item</span>
+              <span id="total-items" class="font-semibold text-slate-200">0 pcs</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-slate-300">Total Tagihan</span>
+              <span id="total-price" class="text-2xl font-extrabold text-indigo-400">Rp 0</span>
+            </div>
+
+            <button id="checkout-btn" onclick="processCheckout()" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-white shadow-lg shadow-indigo-600/20 transition">
+              Simpan Transaksi ke Database
+            </button>
           </div>
         </div>
-
-        <!-- Ringkasan & Tombol Checkout -->
-        <div class="pt-4 border-t border-borderdark space-y-4">
-          <div class="flex items-center justify-between text-sm text-slate-400">
-            <span>Total Item</span>
-            <span id="total-items" class="font-semibold text-slate-200">0 pcs</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="font-semibold text-slate-300">Total Tagihan</span>
-            <span id="total-price" class="text-2xl font-extrabold text-indigo-400">Rp 0</span>
-          </div>
-
-          <button id="checkout-btn" onclick="processCheckout()" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-white shadow-lg shadow-indigo-600/20 transition">
-            Simpan Transaksi ke Database
-          </button>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
 
   <!-- Modal Tambah/Edit Produk (Khusus Admin) -->
@@ -162,25 +248,25 @@
     </div>
   </div>
 
-  <!-- Modal Laporan Keuangan (Harian, Bulanan, Tahunan) & Export Excel -->
+  <!-- Modal Mutasi Transaksi Detail & Export Excel -->
   <div id="history-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div class="bg-cardbg border border-borderdark rounded-2xl w-full max-w-4xl p-5 sm:p-6 flex flex-col max-h-[90vh]">
       
       <!-- Header Modal -->
       <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-borderdark">
         <div>
-          <h3 class="font-bold text-lg sm:text-xl">Laporan Penghasilan & Transaksi</h3>
-          <p class="text-xs text-slate-400">Filter berdasarkan hari, bulan, atau tahun dan export ke Excel</p>
+          <h3 class="font-bold text-lg sm:text-xl">Mutasi Transaksi & Export Excel</h3>
+          <p class="text-xs text-slate-400">Rincian transaksi masuk berdasarkan periode terpilih</p>
         </div>
         <div class="flex items-center gap-2">
           <button onclick="exportToExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition">
-            Export Excel (.XLSX)
+            Download Excel (.XLSX)
           </button>
           <button onclick="closeHistoryModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-semibold">Tutup</button>
         </div>
       </div>
 
-      <!-- Kontrol Filter Periode (Hari / Bulan / Tahun / Semua) -->
+      <!-- Kontrol Filter Periode di dalam Modal -->
       <div class="my-4 p-3.5 rounded-xl bg-darkbg border border-borderdark flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="setFilterMode('daily')" id="btn-filter-daily" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">Harian</button>
@@ -189,15 +275,14 @@
           <button onclick="setFilterMode('all')" id="btn-filter-all" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Semua</button>
         </div>
 
-        <!-- Input Pemilih Tanggal/Bulan/Tahun -->
         <div class="flex items-center gap-2">
-          <input type="date" id="input-daily" onchange="applyFilter()" class="px-3 py-1.5 rounded-lg bg-cardbg border border-borderdark text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
-          <input type="month" id="input-monthly" onchange="applyFilter()" class="hidden px-3 py-1.5 rounded-lg bg-cardbg border border-borderdark text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
-          <select id="input-yearly" onchange="applyFilter()" class="hidden px-3 py-1.5 rounded-lg bg-cardbg border border-borderdark text-xs font-semibold text-white focus:outline-none focus:border-indigo-500"></select>
+          <input type="date" id="input-daily" onchange="syncAndApplyFilter('daily', this.value)" class="px-3 py-1.5 rounded-lg bg-cardbg border border-borderdark text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
+          <input type="month" id="input-monthly" onchange="syncAndApplyFilter('monthly', this.value)" class="hidden px-3 py-1.5 rounded-lg bg-cardbg border border-borderdark text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
+          <select id="input-yearly" onchange="syncAndApplyFilter('yearly', this.value)" class="hidden px-3 py-1.5 rounded-lg bg-cardbg border border-borderdark text-xs font-semibold text-white focus:outline-none focus:border-indigo-500"></select>
         </div>
       </div>
 
-      <!-- Kartu Ringkasan Penghasilan -->
+      <!-- Kartu Ringkasan Penghasilan di Modal -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
         <div class="p-3.5 rounded-xl bg-darkbg border border-borderdark">
           <p class="text-xs text-slate-400">Total Penghasilan</p>
@@ -234,21 +319,49 @@
     let filteredTransactions = [];
     let currentFilterMode = 'daily';
     let isAdmin = false;
+    
+    // Status Hide Nominal (tersimpan otomatis di browser)
+    let isNominalHidden = localStorage.getItem('pos_hide_nominal') === 'true';
 
     const formatRupiah = (num) => 'Rp ' + Number(num).toLocaleString('id-ID');
 
-    // Inisialisasi & Muat Data Produk dari Supabase
+    // Toggle Hide/Show Nominal ala M-Banking
+    function toggleHideNominal() {
+      isNominalHidden = !isNominalHidden;
+      localStorage.setItem('pos_hide_nominal', isNominalHidden);
+      updateEyeIconState();
+      renderReportSummaryAndList();
+    }
+
+    function updateEyeIconState() {
+      document.getElementById('eye-open-icon').classList.toggle('hidden', isNominalHidden);
+      document.getElementById('eye-closed-icon').classList.toggle('hidden', !isNominalHidden);
+    }
+
+    // Inisialisasi & Muat Data Produk + Transaksi dari Supabase
     async function initApp() {
       const statusEl = document.getElementById('db-status');
       setupDefaultDates();
+      updateEyeIconState();
+
       try {
-        const { data, error } = await db.from('products').select('*').order('created_at', { ascending: false });
-        if (error) throw error;
+        // Ambil produk & transaksi secara bersamaan agar kartu M-Banking langsung terisi
+        const [prodRes, trxRes] = await Promise.all([
+          db.from('products').select('*').order('created_at', { ascending: false }),
+          db.from('transactions').select('*').order('created_at', { ascending: false })
+        ]);
+
+        if (prodRes.error) throw prodRes.error;
+        if (trxRes.error) throw trxRes.error;
         
-        products = data || [];
+        products = prodRes.data || [];
+        allTransactions = trxRes.data || [];
+
         statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Terhubung ke Supabase`;
         statusEl.className = 'text-xs text-emerald-400 flex items-center gap-1.5';
+        
         renderProducts();
+        applyFilter();
       } catch (err) {
         console.error(err);
         statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> Gagal terhubung (Cek URL/Key Supabase)`;
@@ -263,17 +376,43 @@
       const mm = String(now.getMonth() + 1).padStart(2, '0');
       const dd = String(now.getDate()).padStart(2, '0');
 
+      document.getElementById('dash-input-daily').value = `${yyyy}-${mm}-${dd}`;
       document.getElementById('input-daily').value = `${yyyy}-${mm}-${dd}`;
+
+      document.getElementById('dash-input-monthly').value = `${yyyy}-${mm}`;
       document.getElementById('input-monthly').value = `${yyyy}-${mm}`;
 
-      const yearSelect = document.getElementById('input-yearly');
-      yearSelect.innerHTML = '';
+      const dashYearSelect = document.getElementById('dash-input-yearly');
+      const modalYearSelect = document.getElementById('input-yearly');
+      dashYearSelect.innerHTML = '';
+      modalYearSelect.innerHTML = '';
+
       for (let y = yyyy; y >= yyyy - 5; y--) {
-        const opt = document.createElement('option');
-        opt.value = y;
-        opt.textContent = `Tahun ${y}`;
-        yearSelect.appendChild(opt);
+        const opt1 = document.createElement('option');
+        opt1.value = y;
+        opt1.textContent = `Tahun ${y}`;
+        dashYearSelect.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = y;
+        opt2.textContent = `Tahun ${y}`;
+        modalYearSelect.appendChild(opt2);
       }
+    }
+
+    // Sinkronisasi input tanggal antara Dashboard Depan dan Modal Mutasi
+    function syncAndApplyFilter(type, value) {
+      if (type === 'daily') {
+        document.getElementById('dash-input-daily').value = value;
+        document.getElementById('input-daily').value = value;
+      } else if (type === 'monthly') {
+        document.getElementById('dash-input-monthly').value = value;
+        document.getElementById('input-monthly').value = value;
+      } else if (type === 'yearly') {
+        document.getElementById('dash-input-yearly').value = value;
+        document.getElementById('input-yearly').value = value;
+      }
+      applyFilter();
     }
 
     // Render Katalog Produk
@@ -375,7 +514,7 @@
       totalPriceEl.textContent = formatRupiah(totalAmount);
     }
 
-    // Simpan Transaksi ke Supabase
+    // Simpan Transaksi ke Supabase & Langsung Update Saldo M-Banking
     async function processCheckout() {
       if (cart.length === 0) return;
       const btn = document.getElementById('checkout-btn');
@@ -390,8 +529,14 @@
         ]);
         if (error) throw error;
 
-        alert('Transaksi berhasil disimpan ke database!');
         clearCart();
+        // Refresh data transaksi agar saldo di kartu M-Banking langsung bertambah
+        const { data: updatedTrx } = await db.from('transactions').select('*').order('created_at', { ascending: false });
+        if (updatedTrx) {
+          allTransactions = updatedTrx;
+          applyFilter();
+        }
+        alert('Transaksi berhasil disimpan! Saldo laporan otomatis diperbarui.');
       } catch (err) {
         alert('Gagal menyimpan transaksi: ' + err.message);
       } finally {
@@ -487,13 +632,13 @@
     }
 
     // ========================================================
-    // LOGIKA LAPORAN KEUANGAN (HARIAN / BULANAN / TAHUNAN)
+    // LOGIKA LAPORAN M-BANKING & FILTER PERIODE
     // ========================================================
     async function openHistoryModal() {
       const modal = document.getElementById('history-modal');
       const list = document.getElementById('history-list');
       modal.classList.remove('hidden');
-      list.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">Mengambil data transaksi dari Supabase...</p>`;
+      list.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">Menyegarkan data transaksi...</p>`;
 
       try {
         const { data, error } = await db.from('transactions').select('*').order('created_at', { ascending: false });
@@ -508,16 +653,22 @@
     function setFilterMode(mode) {
       currentFilterMode = mode;
 
-      // Update tampilan tombol tab
+      // Update tampilan tombol tab di Dashboard M-Banking
+      document.querySelectorAll('.dash-tab').forEach(btn => {
+        btn.className = 'dash-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-white hover:bg-white/20 transition';
+      });
+      document.getElementById(`dash-filter-${mode}`).className = 'dash-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-indigo-900 shadow transition';
+
+      // Update tampilan tombol tab di Modal
       document.querySelectorAll('.filter-tab').forEach(btn => {
         btn.className = 'filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
       });
       document.getElementById(`btn-filter-${mode}`).className = 'filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition';
 
-      // Tampilkan input yang sesuai
-      document.getElementById('input-daily').classList.toggle('hidden', mode !== 'daily');
-      document.getElementById('input-monthly').classList.toggle('hidden', mode !== 'monthly');
-      document.getElementById('input-yearly').classList.toggle('hidden', mode !== 'yearly');
+      // Tampilkan input tanggal yang sesuai di Dashboard & Modal
+      ['dash-input-daily', 'input-daily'].forEach(id => document.getElementById(id).classList.toggle('hidden', mode !== 'daily'));
+      ['dash-input-monthly', 'input-monthly'].forEach(id => document.getElementById(id).classList.toggle('hidden', mode !== 'monthly'));
+      ['dash-input-yearly', 'input-yearly'].forEach(id => document.getElementById(id).classList.toggle('hidden', mode !== 'yearly'));
 
       applyFilter();
     }
@@ -535,16 +686,23 @@
     }
 
     function applyFilter() {
-      const selectedDaily = document.getElementById('input-daily').value;
-      const selectedMonthly = document.getElementById('input-monthly').value;
-      const selectedYearly = document.getElementById('input-yearly').value;
+      const selectedDaily = document.getElementById('dash-input-daily').value;
+      const selectedMonthly = document.getElementById('dash-input-monthly').value;
+      const selectedYearly = document.getElementById('dash-input-yearly').value;
+
+      // Update badge keterangan periode di kartu M-Banking
+      const badgeEl = document.getElementById('mbanking-period-badge');
+      if (currentFilterMode === 'daily') badgeEl.textContent = `Tanggal: ${selectedDaily}`;
+      else if (currentFilterMode === 'monthly') badgeEl.textContent = `Bulan: ${selectedMonthly}`;
+      else if (currentFilterMode === 'yearly') badgeEl.textContent = `Tahun: ${selectedYearly}`;
+      else badgeEl.textContent = 'Semua Periode';
 
       filteredTransactions = allTransactions.filter(trx => {
         const parts = getLocalDateParts(trx.created_at);
         if (currentFilterMode === 'daily') return parts.fullDate === selectedDaily;
         if (currentFilterMode === 'monthly') return parts.yearMonth === selectedMonthly;
         if (currentFilterMode === 'yearly') return parts.year === selectedYearly;
-        return true; // mode 'all'
+        return true;
       });
 
       renderReportSummaryAndList();
@@ -562,7 +720,15 @@
         });
       });
 
-      document.getElementById('report-revenue').textContent = formatRupiah(totalRevenue);
+      const formattedRev = isNominalHidden ? 'Rp ••••••••' : formatRupiah(totalRevenue);
+
+      // Update Kartu M-Banking di Dashboard Depan
+      document.getElementById('mbanking-revenue').textContent = formattedRev;
+      document.getElementById('mbanking-trx-count').textContent = `${filteredTransactions.length}x`;
+      document.getElementById('mbanking-items-sold').textContent = `${totalItemsSold} pcs`;
+
+      // Update Kartu Ringkasan di Modal Mutasi
+      document.getElementById('report-revenue').textContent = formattedRev;
       document.getElementById('report-trx-count').textContent = `${filteredTransactions.length} Transaksi`;
       document.getElementById('report-items-sold').textContent = `${totalItemsSold} pcs`;
 
@@ -576,13 +742,15 @@
           day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
         });
         const itemsSummary = trx.items.map(i => `${i.name} (${i.qty}x)`).join(', ');
+        const trxAmountDisplay = isNominalHidden ? 'Rp ••••••' : formatRupiah(trx.total);
+
         return `
           <div class="p-3.5 rounded-xl bg-darkbg border border-borderdark flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <p class="text-xs font-semibold text-slate-400">#TRX-${trx.id} • ${date}</p>
               <p class="text-sm font-medium mt-0.5 text-slate-100">${itemsSummary}</p>
             </div>
-            <span class="font-bold text-emerald-400 shrink-0">${formatRupiah(trx.total)}</span>
+            <span class="font-bold text-emerald-400 shrink-0">${trxAmountDisplay}</span>
           </div>
         `;
       }).join('');
@@ -596,18 +764,9 @@
     // EXPORT EXCEL PREMIUM DENGAN BORDER TEGAS & FONT BOLD
     // ========================================================
     function getPeriodLabel() {
-      if (currentFilterMode === 'daily') {
-        const val = document.getElementById('input-daily').value;
-        return `Harian (${val})`;
-      }
-      if (currentFilterMode === 'monthly') {
-        const val = document.getElementById('input-monthly').value;
-        return `Bulanan (${val})`;
-      }
-      if (currentFilterMode === 'yearly') {
-        const val = document.getElementById('input-yearly').value;
-        return `Tahunan (${val})`;
-      }
+      if (currentFilterMode === 'daily') return `Harian (${document.getElementById('dash-input-daily').value})`;
+      if (currentFilterMode === 'monthly') return `Bulanan (${document.getElementById('dash-input-monthly').value})`;
+      if (currentFilterMode === 'yearly') return `Tahunan (${document.getElementById('dash-input-yearly').value})`;
       return 'Semua Periode';
     }
 
@@ -619,7 +778,6 @@
 
       const periodLabel = getPeriodLabel();
 
-      // Definisi Style Border Tegas & Font Bold
       const thinBorder = {
         top: { style: 'thin', color: { rgb: '1E293B' } },
         bottom: { style: 'thin', color: { rgb: '1E293B' } },
@@ -646,7 +804,7 @@
 
       const headerStyle = {
         font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
-        fill: { fgColor: { rgb: '0F172A' } }, // Navy gelap elegan
+        fill: { fgColor: { rgb: '0F172A' } },
         border: mediumBorder,
         alignment: { vertical: 'center', horizontal: 'center' }
       };
@@ -666,11 +824,10 @@
         alignment: { vertical: 'center', horizontal: 'right' }
       };
 
-      // Susun Array Data Baris per Baris (AoA)
       const aoa = [
         [{ v: 'LAPORAN PENJUALAN & PENGHASILAN — ONLINE SHOP POS', s: titleStyle }],
         [{ v: `Periode Laporan: ${periodLabel}  |  Dicetak: ${new Date().toLocaleString('id-ID')}`, s: subtitleStyle }],
-        [], // Baris kosong pemisah
+        [],
         [
           { v: 'NO', s: headerStyle },
           { v: 'ID TRANSAKSI', s: headerStyle },
@@ -696,7 +853,6 @@
           grandTotalQty += Number(item.qty);
           grandTotalAmount += subtotal;
 
-          // Zebra striping lembut agar mudah dibaca
           const isEven = rowNumber % 2 === 0;
           const rowFill = isEven ? { fgColor: { rgb: 'F8FAFC' } } : { fgColor: { rgb: 'FFFFFF' } };
 
@@ -736,7 +892,6 @@
         });
       });
 
-      // Baris Penutup: GRAND TOTAL
       aoa.push([
         { v: '', s: totalRowLabelStyle },
         { v: '', s: totalRowLabelStyle },
@@ -749,31 +904,28 @@
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
 
-      // Mengatur lebar kolom agar rapi dan tidak terpotong
       ws['!cols'] = [
-        { wch: 6 },  // NO
-        { wch: 16 }, // ID TRANSAKSI
-        { wch: 22 }, // TANGGAL & WAKTU
-        { wch: 34 }, // NAMA PRODUK
-        { wch: 20 }, // HARGA SATUAN
-        { wch: 10 }, // QTY
-        { wch: 22 }  // SUBTOTAL
+        { wch: 6 },
+        { wch: 16 },
+        { wch: 22 },
+        { wch: 34 },
+        { wch: 20 },
+        { wch: 10 },
+        { wch: 22 }
       ];
 
-      // Mengatur tinggi baris header & judul
       ws['!rows'] = [
-        { hpt: 26 }, // Judul utama
-        { hpt: 20 }, // Subjudul periode
-        { hpt: 10 }, // Spasi
-        { hpt: 28 }  // Header tabel
+        { hpt: 26 },
+        { hpt: 20 },
+        { hpt: 10 },
+        { hpt: 28 }
       ];
 
-      // Merge sel judul & baris total
       const lastRowIdx = aoa.length - 1;
       ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }, // Merge Judul
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }, // Merge Periode
-        { s: { r: lastRowIdx, c: 0 }, e: { r: lastRowIdx, c: 4 } } // Merge Label TOTAL KESELURUHAN
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } },
+        { s: { r: lastRowIdx, c: 0 }, e: { r: lastRowIdx, c: 4 } }
       ];
 
       const wb = XLSX.utils.book_new();
