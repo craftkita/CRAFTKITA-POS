@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Online Shop POS — M-Banking & Struk WA</title>
+  <title>CRAFTKITA POS APP v1.0 — Rekap Multi-Marketplace</title>
   
   <!-- Memuat Plus Jakarta Sans Lengkap (Mendukung Stylistic Set SS03) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
@@ -35,7 +35,6 @@
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
   <style>
-    /* Mengaktifkan Lingkar Alternates - SS 03 pada seluruh elemen */
     * {
       font-family: 'Plus Jakarta Sans', sans-serif;
       font-feature-settings: "ss03" 1, "cv03" 1;
@@ -64,7 +63,7 @@
           POS
         </div>
         <div>
-          <h1 class="font-bold text-lg leading-tight tracking-tight">Online Shop POS</h1>
+          <h1 class="font-bold text-lg leading-tight tracking-tight">CRAFTKITA POS APP v1.0</h1>
           <p id="db-status" class="text-xs text-amber-400 flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Menghubungkan ke Supabase...
           </p>
@@ -91,8 +90,8 @@
 
       <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         
-        <!-- Bagian Kiri: Saldo / Total Penghasilan & Tombol Mata -->
-        <div class="space-y-3">
+        <!-- Bagian Kiri: Saldo / Total Penghasilan & Breakdown Per E-Commerce -->
+        <div class="space-y-3.5 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <span class="px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-[11px] font-bold tracking-wide uppercase text-indigo-100">
               Laporan Penghasilan
@@ -118,20 +117,52 @@
             </button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-4 pt-1 text-xs sm:text-sm text-indigo-100/90">
+          <!-- Indikator Rekap Keseluruhan -->
+          <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-indigo-100/90">
             <div class="flex items-center gap-1.5 bg-black/20 px-3 py-1.5 rounded-xl border border-white/10">
               <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              <span>Transaksi: <strong id="mbanking-trx-count" class="text-white">0</strong></span>
+              <span>Total Rekap: <strong id="mbanking-trx-count" class="text-white">0x</strong></span>
             </div>
             <div class="flex items-center gap-1.5 bg-black/20 px-3 py-1.5 rounded-xl border border-white/10">
               <span class="w-2 h-2 rounded-full bg-amber-400"></span>
               <span>Terjual: <strong id="mbanking-items-sold" class="text-white">0 pcs</strong></span>
             </div>
           </div>
+
+          <!-- Ringkasan Transaksi Per E-Commerce (Shopee & TikTok Shop) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 max-w-lg">
+            <!-- Kartu Shopee -->
+            <div class="bg-orange-500/15 backdrop-blur-md border border-orange-400/30 rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+                  <span class="text-[11px] font-bold uppercase tracking-wide text-orange-200">Shopee</span>
+                </div>
+                <p id="mbanking-shopee-rev" class="text-sm sm:text-base font-extrabold text-white mt-0.5">Rp 0</p>
+              </div>
+              <span id="mbanking-shopee-count" class="px-2.5 py-1 rounded-xl bg-orange-500/25 text-orange-100 text-xs font-extrabold">
+                0 Trx
+              </span>
+            </div>
+
+            <!-- Kartu TikTok Shop -->
+            <div class="bg-cyan-500/15 backdrop-blur-md border border-cyan-400/30 rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                  <span class="text-[11px] font-bold uppercase tracking-wide text-cyan-200">TikTok Shop</span>
+                </div>
+                <p id="mbanking-tiktok-rev" class="text-sm sm:text-base font-extrabold text-white mt-0.5">Rp 0</p>
+              </div>
+              <span id="mbanking-tiktok-count" class="px-2.5 py-1 rounded-xl bg-cyan-500/25 text-cyan-100 text-xs font-extrabold">
+                0 Trx
+              </span>
+            </div>
+          </div>
         </div>
 
         <!-- Bagian Kanan: Filter Periode & Tombol Aksi Cepat -->
-        <div class="flex flex-col sm:items-end justify-between gap-3.5 bg-black/20 backdrop-blur-md p-4 rounded-2xl border border-white/10">
+        <div class="flex flex-col sm:items-end justify-between gap-3.5 bg-black/20 backdrop-blur-md p-4 rounded-2xl border border-white/10 shrink-0">
           <div class="flex flex-wrap items-center gap-1.5">
             <button onclick="setFilterMode('daily')" id="dash-filter-daily" class="dash-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-indigo-900 shadow transition">Harian</button>
             <button onclick="setFilterMode('monthly')" id="dash-filter-monthly" class="dash-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-white hover:bg-white/20 transition">Bulanan</button>
@@ -159,37 +190,37 @@
     </section>
 
     <!-- ========================================================== -->
-    <!-- GRID UTAMA: KATALOG PRODUK & KERANJANG POS                 -->
+    <!-- GRID UTAMA: KATALOG PRODUK & KERANJANG AUTO CUST 1, 2, DST -->
     <!-- ========================================================== -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       
-      <!-- Kolom Kiri: Katalog Produk + Pilihan Marketplace -->
-      <section class="lg:col-span-7 flex flex-col gap-4">
+      <!-- Kolom Kiri: Katalog Produk + Pilihan Marketplace (5 kolom) -->
+      <section class="lg:col-span-5 flex flex-col gap-4">
         <div class="bg-cardbg border border-borderdark rounded-2xl p-4 sm:p-5 space-y-4">
           
           <!-- Baris Judul & Pencarian -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 class="font-bold text-base sm:text-lg">Katalog Produk</h2>
             <div class="flex items-center gap-2">
-              <input type="text" id="search-input" oninput="renderProducts()" placeholder="Cari nama produk..." 
-                class="w-full sm:w-56 px-3.5 py-2 rounded-xl bg-darkbg border border-borderdark text-sm focus:outline-none focus:border-indigo-500">
-              <button id="add-product-btn" onclick="openProductModal()" class="hidden shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
+              <input type="text" id="search-input" oninput="renderProducts()" placeholder="Cari produk..." 
+                class="w-full sm:w-44 px-3 py-2 rounded-xl bg-darkbg border border-borderdark text-xs sm:text-sm focus:outline-none focus:border-indigo-500">
+              <button id="add-product-btn" onclick="openProductModal()" class="hidden shrink-0 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
                 + Produk
               </button>
             </div>
           </div>
 
           <!-- Pilihan Marketplace (Shopee & TikTok Shop) -->
-          <div class="p-3 rounded-xl bg-darkbg border border-borderdark flex flex-wrap items-center justify-between gap-3">
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Pilih Marketplace:</span>
+          <div class="p-3 rounded-xl bg-darkbg border border-borderdark flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Marketplace:</span>
             <div class="flex items-center gap-2 flex-1 sm:flex-initial">
               <button type="button" id="mp-btn-shopee" onclick="selectMarketplace('Shopee')" 
-                class="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-2 bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-950/40">
+                class="flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-950/40">
                 <span class="w-2 h-2 rounded-full bg-white"></span>
                 <span>Shopee</span>
               </button>
               <button type="button" id="mp-btn-tiktok" onclick="selectMarketplace('TikTok Shop')" 
-                class="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-2 bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-800">
+                class="flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-800">
                 <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
                 <span>TikTok Shop</span>
               </button>
@@ -197,43 +228,39 @@
           </div>
 
           <!-- Grid Produk -->
-          <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[56vh] overflow-y-auto pr-1"></div>
+          <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[58vh] overflow-y-auto pr-1"></div>
         </div>
       </section>
 
-      <!-- Kolom Kanan: Keranjang / Kalkulator POS + Catatan Order -->
-      <section class="lg:col-span-5 flex flex-col">
+      <!-- Kolom Kanan: Keranjang Auto Cust 1, 2, dst & Catatan Per Produk (7 kolom) -->
+      <section class="lg:col-span-7 flex flex-col">
         <div class="bg-cardbg border border-borderdark rounded-2xl p-4 sm:p-5 flex flex-col h-full justify-between sticky top-24">
           <div>
-            <div class="flex items-center justify-between pb-3 border-b border-borderdark">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-borderdark">
               <div class="flex items-center gap-2">
                 <h2 class="font-bold text-base sm:text-lg">Pesanan Saat Ini</h2>
                 <span id="cart-mp-badge" class="px-2.5 py-0.5 rounded-lg bg-orange-600/20 text-orange-400 border border-orange-500/30 text-[11px] font-bold">
                   Shopee
                 </span>
               </div>
-              <button onclick="clearCart()" class="text-xs text-rose-400 hover:text-rose-300 font-medium">Kosongkan</button>
+              <button onclick="clearCart()" class="text-xs text-rose-400 hover:text-rose-300 font-medium">Kosongkan Semua</button>
             </div>
 
-            <div id="cart-list" class="my-4 space-y-2.5 max-h-[36vh] overflow-y-auto pr-1">
+            <p class="text-[11px] text-slate-400 mt-2">
+              Otomatis diberi label berurutan (<strong class="text-indigo-400">Cust 1</strong>, <strong class="text-indigo-400">Cust 2</strong>, dst). Tambahkan catatan per produk bila perlu.
+            </p>
+
+            <!-- Daftar Item Keranjang -->
+            <div id="cart-list" class="my-3.5 space-y-3 max-h-[46vh] overflow-y-auto pr-1">
               <p class="text-sm text-slate-400 text-center py-8">Belum ada item dipilih.</p>
             </div>
           </div>
 
-          <!-- Kolom Catatan Order & Ringkasan Checkout -->
-          <div class="pt-3.5 border-t border-borderdark space-y-3.5">
-            <div>
-              <label for="order-notes" class="block text-xs font-semibold text-slate-400 mb-1.5">
-                Catatan Order <span class="text-slate-500 font-normal">(Opsional)</span>
-              </label>
-              <input type="text" id="order-notes" 
-                placeholder="Default: ---TIDAK ADA CATATAN---" 
-                class="w-full px-3.5 py-2 rounded-xl bg-darkbg border border-borderdark text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
-            </div>
-
-            <div class="flex items-center justify-between text-sm text-slate-400 pt-1">
-              <span>Total Item</span>
-              <span id="total-items" class="font-semibold text-slate-200">0 pcs</span>
+          <!-- Ringkasan Checkout -->
+          <div class="pt-3.5 border-t border-borderdark space-y-3">
+            <div class="flex items-center justify-between text-xs sm:text-sm text-slate-400">
+              <span>Total Urutan / Item</span>
+              <span id="total-items" class="font-semibold text-slate-200">0 Cust • 0 pcs</span>
             </div>
             <div class="flex items-center justify-between">
               <span class="font-semibold text-slate-300">Total Tagihan</span>
@@ -250,7 +277,7 @@
   </main>
 
   <!-- ========================================================== -->
-  <!-- MODAL STRUK TRANSAKSI (KIRIM WHATSAPP & SIMPAN GAMBAR)     -->
+  <!-- MODAL DAFTAR TRANSAKSI (KIRIM WHATSAPP & SIMPAN GAMBAR)     -->
   <!-- ========================================================== -->
   <div id="receipt-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-cardbg border border-borderdark rounded-3xl w-full max-w-md p-5 sm:p-6 flex flex-col max-h-[92vh]">
@@ -271,15 +298,17 @@
             <div class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-600 text-white font-extrabold text-sm mb-2">
               POS
             </div>
-            <h4 class="font-extrabold text-lg tracking-tight text-slate-900">CRAFTKITA ONLINE SHOP</h4>
-            <p class="text-[11px] font-medium text-slate-500 mt-0.5">Bukti Transaksi & Rincian Pesanan</p>
+            <h4 class="font-extrabold text-base tracking-tight text-slate-900 leading-snug">
+              DAFTAR TRANSAKSI - CRAFTKITA POS APP v1.0
+            </h4>
+            <p class="text-[11px] font-medium text-slate-500 mt-0.5">Rekap Pesanan & Rincian Urutan Order</p>
           </div>
 
-          <!-- Info ID, Marketplace & Waktu Rekap -->
+          <!-- Info ID Transaksi, Marketplace & Waktu Rekap -->
           <div class="py-3 border-b border-dashed border-slate-300 text-xs space-y-1.5">
-            <div class="flex justify-between">
-              <span class="text-slate-500 font-medium">No. Transaksi</span>
-              <span id="receipt-trx-id" class="font-bold text-slate-900">#TRX-0</span>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-500 font-medium shrink-0">ID Transaksi</span>
+              <span id="receipt-trx-id" class="font-extrabold text-slate-900 text-right">CRFTKT-SHP-000000</span>
             </div>
             <div class="flex justify-between">
               <span class="text-slate-500 font-medium">Marketplace</span>
@@ -291,14 +320,8 @@
             </div>
           </div>
 
-          <!-- Daftar Item Struk -->
-          <div id="receipt-items-list" class="py-3.5 border-b border-dashed border-slate-300 space-y-2.5 text-xs"></div>
-
-          <!-- Catatan Order di Struk -->
-          <div class="py-2.5 border-b-2 border-dashed border-slate-300 text-xs">
-            <span class="text-slate-500 font-medium block">Catatan Order:</span>
-            <p id="receipt-notes" class="font-bold text-slate-800 mt-0.5">---TIDAK ADA CATATAN---</p>
-          </div>
+          <!-- Daftar Item Struk (Cust 1, Cust 2, dst) -->
+          <div id="receipt-items-list" class="py-3.5 border-b-2 border-dashed border-slate-300 space-y-2.5 text-xs"></div>
 
           <!-- Ringkasan Total Struk -->
           <div class="pt-3.5 space-y-1.5">
@@ -314,8 +337,7 @@
 
           <!-- Footer Struk -->
           <div class="mt-5 pt-3 border-t border-slate-200 text-center">
-            <p class="text-[11px] font-bold text-slate-700">Terima kasih telah berbelanja!</p>
-            <p class="text-[10px] text-slate-400 mt-0.5">Simpan bukti transaksi ini sebagai referensi pesanan Anda.</p>
+            <p class="text-[12px] font-bold text-slate-800">Terimakasih 😊 mohon cek kembali total order</p>
           </div>
         </div>
       </div>
@@ -401,7 +423,7 @@
           <p id="report-revenue" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-1">Rp 0</p>
         </div>
         <div class="p-3.5 rounded-xl bg-darkbg border border-borderdark">
-          <p class="text-xs text-slate-400">Jumlah Transaksi</p>
+          <p class="text-xs text-slate-400">Jumlah Rekap</p>
           <p id="report-trx-count" class="text-xl sm:text-2xl font-extrabold text-indigo-400 mt-1">0 Transaksi</p>
         </div>
         <div class="p-3.5 rounded-xl bg-darkbg border border-borderdark">
@@ -439,7 +461,22 @@
 
     const formatRupiah = (num) => 'Rp ' + Number(num).toLocaleString('id-ID');
 
-    // Pilih Marketplace (Shopee / TikTok Shop)
+    // Generator ID Transaksi Random Sesuai Marketplace
+    // Shopee -> CRFTKT-SHP-XXXXXX
+    // TikTok Shop -> CRFTKT-TT-XXXXXX
+    function generateTrxCode(marketplace) {
+      const randomNum = Math.floor(100000 + Math.random() * 900000);
+      const prefix = (marketplace === 'TikTok Shop') ? 'CRFTKT-TT-' : 'CRFTKT-SHP-';
+      return `${prefix}${randomNum}`;
+    }
+
+    // Helper mendapatkan kode transaksi (fallback jika data lama belum punya trx_code)
+    function getDisplayTrxCode(trx) {
+      if (trx.trx_code && trx.trx_code.trim() !== '') return trx.trx_code;
+      const prefix = (trx.marketplace === 'TikTok Shop') ? 'CRFTKT-TT-' : 'CRFTKT-SHP-';
+      return `${prefix}${trx.id}`;
+    }
+
     function selectMarketplace(mp) {
       selectedMarketplace = mp;
       const btnShopee = document.getElementById('mp-btn-shopee');
@@ -447,13 +484,13 @@
       const cartBadge = document.getElementById('cart-mp-badge');
 
       if (mp === 'Shopee') {
-        btnShopee.className = 'flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-2 bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-950/40';
-        btnTiktok.className = 'flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-2 bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-800';
+        btnShopee.className = 'flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-950/40';
+        btnTiktok.className = 'flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-800';
         cartBadge.textContent = 'Shopee';
         cartBadge.className = 'px-2.5 py-0.5 rounded-lg bg-orange-600/20 text-orange-400 border border-orange-500/30 text-[11px] font-bold';
       } else {
-        btnTiktok.className = 'flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-2 bg-cyan-600 text-white border-cyan-500 shadow-lg shadow-cyan-950/40';
-        btnShopee.className = 'flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-2 bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-800';
+        btnTiktok.className = 'flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 bg-cyan-600 text-white border-cyan-500 shadow-lg shadow-cyan-950/40';
+        btnShopee.className = 'flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-800';
         cartBadge.textContent = 'TikTok Shop';
         cartBadge.className = 'px-2.5 py-0.5 rounded-lg bg-cyan-600/20 text-cyan-400 border border-cyan-500/30 text-[11px] font-bold';
       }
@@ -574,31 +611,67 @@
       `).join('');
     }
 
+    // ========================================================
+    // MANAJEMEN KERANJANG AUTO CUST 1, 2, DST & CATATAN PRODUK
+    // ========================================================
     function addToCart(productId) {
       const product = products.find(p => p.id === productId);
       if (!product) return;
 
-      const existing = cart.find(item => item.id === productId);
-      if (existing) {
-        existing.qty += 1;
-      } else {
-        cart.push({ id: product.id, name: product.name, price: Number(product.price), qty: 1 });
-      }
+      cart.push({
+        rowId: Date.now() + Math.random(),
+        productId: product.id,
+        name: product.name,
+        price: Number(product.price),
+        qty: 1,
+        note: ''
+      });
       renderCart();
     }
 
-    function updateQty(productId, delta) {
-      const idx = cart.findIndex(item => item.id === productId);
+    function updateQty(rowId, delta) {
+      const idx = cart.findIndex(item => item.rowId === rowId);
       if (idx === -1) return;
       cart[idx].qty += delta;
       if (cart[idx].qty <= 0) cart.splice(idx, 1);
       renderCart();
     }
 
+    function setQtyDirect(rowId, val) {
+      const idx = cart.findIndex(item => item.rowId === rowId);
+      if (idx === -1) return;
+      const num = parseInt(val, 10);
+      if (isNaN(num) || num <= 0) {
+        cart.splice(idx, 1);
+      } else {
+        cart[idx].qty = num;
+      }
+      renderCart();
+    }
+
+    function updateItemNote(rowId, value) {
+      const item = cart.find(i => i.rowId === rowId);
+      if (item) {
+        item.note = value;
+      }
+    }
+
+    function removeCartRow(rowId) {
+      cart = cart.filter(item => item.rowId !== rowId);
+      renderCart();
+    }
+
     function clearCart() {
       cart = [];
-      document.getElementById('order-notes').value = '';
       renderCart();
+    }
+
+    function escapeHtmlAttr(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
     }
 
     function renderCart() {
@@ -609,7 +682,7 @@
 
       if (cart.length === 0) {
         list.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">Belum ada item dipilih.</p>`;
-        totalItemsEl.textContent = '0 pcs';
+        totalItemsEl.textContent = '0 Cust • 0 pcs';
         totalPriceEl.textContent = 'Rp 0';
         checkoutBtn.disabled = true;
         return;
@@ -619,26 +692,47 @@
       let totalQty = 0;
       let totalAmount = 0;
 
-      list.innerHTML = cart.map(item => {
+      list.innerHTML = cart.map((item, index) => {
+        const custLabel = `Cust ${index + 1}`;
         const subtotal = item.price * item.qty;
         totalQty += item.qty;
         totalAmount += subtotal;
+
         return `
-          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-darkbg border border-borderdark">
-            <div class="min-w-0 flex-1">
-              <p class="text-sm font-semibold truncate">${item.name}</p>
-              <p class="text-xs text-slate-400">${formatRupiah(item.price)} x ${item.qty} = <span class="text-indigo-400 font-semibold">${formatRupiah(subtotal)}</span></p>
+          <div class="p-3 rounded-xl bg-darkbg border border-borderdark space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-indigo-600/25 text-indigo-300 border border-indigo-500/30 shrink-0">
+                    ${custLabel}
+                  </span>
+                  <p class="text-sm font-bold text-white truncate">${item.name}</p>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">
+                  ${formatRupiah(item.price)} x ${item.qty} = <span class="text-indigo-400 font-bold">${formatRupiah(subtotal)}</span>
+                </p>
+              </div>
+
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="updateQty(${item.rowId}, -1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-sm">-</button>
+                <input type="number" min="1" value="${item.qty}" onchange="setQtyDirect(${item.rowId}, this.value)"
+                  class="w-10 h-7 text-center rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-indigo-500">
+                <button onclick="updateQty(${item.rowId}, 1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-sm">+</button>
+                <button onclick="removeCartRow(${item.rowId})" title="Hapus baris ini" class="ml-1 w-7 h-7 rounded-lg bg-rose-500/15 hover:bg-rose-500 text-rose-400 hover:text-white text-xs font-bold transition">✕</button>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button onclick="updateQty(${item.id}, -1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-sm">-</button>
-              <span class="w-6 text-center text-xs font-bold">${item.qty}</span>
-              <button onclick="updateQty(${item.id}, 1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-sm">+</button>
+
+            <div class="pt-1 border-t border-slate-800/80">
+              <input type="text" value="${escapeHtmlAttr(item.note)}" 
+                oninput="updateItemNote(${item.rowId}, this.value)"
+                placeholder="Catatan produk ${custLabel} (Default: ---TIDAK ADA CATATAN---)"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-cardbg border border-borderdark text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
             </div>
           </div>
         `;
       }).join('');
 
-      totalItemsEl.textContent = `${totalQty} pcs`;
+      totalItemsEl.textContent = `${cart.length} Cust • ${totalQty} pcs`;
       totalPriceEl.textContent = formatRupiah(totalAmount);
     }
 
@@ -651,20 +745,28 @@
       btn.disabled = true;
       btn.textContent = 'Menyimpan...';
 
-      const itemsSnapshot = JSON.parse(JSON.stringify(cart));
-      const totalAmount = itemsSnapshot.reduce((sum, item) => sum + (item.price * item.qty), 0);
-      const rawNote = document.getElementById('order-notes').value.trim();
-      const finalNote = rawNote !== '' ? rawNote : DEFAULT_NOTE_TEXT;
+      const normalizedItems = cart.map((item, idx) => ({
+        id: item.productId,
+        name: item.name,
+        price: Number(item.price),
+        qty: Number(item.qty),
+        customer: `Cust ${idx + 1}`,
+        note: (item.note && item.note.trim() !== '') ? item.note.trim() : DEFAULT_NOTE_TEXT
+      }));
+
+      const totalAmount = normalizedItems.reduce((sum, item) => sum + (item.price * item.qty), 0);
       const currentMp = selectedMarketplace;
+      const generatedCode = generateTrxCode(currentMp);
 
       try {
         const { data, error } = await db
           .from('transactions')
           .insert([{ 
-            items: itemsSnapshot, 
+            trx_code: generatedCode,
+            items: normalizedItems, 
             total: totalAmount,
             marketplace: currentMp,
-            notes: finalNote
+            notes: DEFAULT_NOTE_TEXT
           }])
           .select();
 
@@ -672,16 +774,15 @@
 
         const savedTrx = (data && data[0]) ? data[0] : {
           id: Math.floor(1000 + Math.random() * 9000),
-          items: itemsSnapshot,
+          trx_code: generatedCode,
+          items: normalizedItems,
           total: totalAmount,
           marketplace: currentMp,
-          notes: finalNote,
           created_at: new Date().toISOString()
         };
 
         clearCart();
 
-        // Refresh data transaksi agar saldo M-Banking langsung bertambah
         const { data: updatedTrx } = await db.from('transactions').select('*').order('created_at', { ascending: false });
         if (updatedTrx) {
           allTransactions = updatedTrx;
@@ -690,7 +791,7 @@
 
         openReceiptModal(savedTrx);
       } catch (err) {
-        alert('Gagal menyimpan transaksi: ' + err.message + '\n\nPastikan Anda sudah menjalankan SQL penambahan kolom marketplace & notes di Supabase.');
+        alert('Gagal menyimpan transaksi: ' + err.message + '\n\nPastikan Anda sudah menjalankan SQL penambahan kolom trx_code di Supabase.');
       } finally {
         btn.disabled = false;
         btn.textContent = 'Simpan Transaksi ke Database';
@@ -704,24 +805,37 @@
       });
 
       const mpName = trx.marketplace || 'Shopee';
-      const noteText = (trx.notes && trx.notes.trim() !== '') ? trx.notes : DEFAULT_NOTE_TEXT;
+      const displayCode = getDisplayTrxCode(trx);
 
-      document.getElementById('receipt-trx-id').textContent = `#TRX-${trx.id}`;
+      document.getElementById('receipt-trx-id').textContent = displayCode;
       document.getElementById('receipt-marketplace').textContent = mpName;
       document.getElementById('receipt-date').textContent = formattedDate;
-      document.getElementById('receipt-notes').textContent = noteText;
 
       let totalQty = 0;
-      const itemsHtml = trx.items.map(item => {
+
+      const itemsHtml = trx.items.map((item, idx) => {
+        const custLabel = item.customer || `Cust ${idx + 1}`;
         const sub = Number(item.price) * Number(item.qty);
         totalQty += Number(item.qty);
+        const noteText = (item.note && item.note.trim() !== '') ? item.note : DEFAULT_NOTE_TEXT;
+
         return `
-          <div class="flex justify-between items-start gap-2">
-            <div class="flex-1">
-              <p class="font-bold text-slate-900">${item.name}</p>
-              <p class="text-[11px] text-slate-500">${item.qty} x ${formatRupiah(item.price)}</p>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80 space-y-1">
+            <div class="flex justify-between items-start gap-2">
+              <div class="flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 font-extrabold text-[10px] uppercase">
+                    ${custLabel}
+                  </span>
+                  <p class="font-bold text-slate-900">${item.name}</p>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">${item.qty} x ${formatRupiah(item.price)}</p>
+              </div>
+              <span class="font-bold text-slate-900 shrink-0">${formatRupiah(sub)}</span>
             </div>
-            <span class="font-bold text-slate-900 shrink-0">${formatRupiah(sub)}</span>
+            <p class="text-[10px] text-slate-600 pt-0.5 border-t border-slate-200/70">
+              Catatan: <span class="font-semibold text-slate-800">${noteText}</span>
+            </p>
           </div>
         `;
       }).join('');
@@ -746,24 +860,25 @@
         day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
       });
       const mpName = trx.marketplace || 'Shopee';
-      const noteText = (trx.notes && trx.notes.trim() !== '') ? trx.notes : DEFAULT_NOTE_TEXT;
+      const displayCode = getDisplayTrxCode(trx);
 
       const itemsLines = trx.items.map((item, idx) => {
+        const custLabel = item.customer || `Cust ${idx + 1}`;
         const subtotal = Number(item.price) * Number(item.qty);
-        return `${idx + 1}. *${item.name}*\n   ${item.qty} x ${formatRupiah(item.price)} = *${formatRupiah(subtotal)}*`;
-      }).join('\n');
+        const noteText = (item.note && item.note.trim() !== '') ? item.note : DEFAULT_NOTE_TEXT;
+        return `*${custLabel}* — *${item.name}*\n   ${item.qty} x ${formatRupiah(item.price)} = *${formatRupiah(subtotal)}*\n   Catatan: _${noteText}_`;
+      }).join('\n\n');
 
       const message =
-        `*STRUK TRANSAKSI - CRAFTKITA POS*\n` +
-        `No. Transaksi: *#TRX-${trx.id}*\n` +
+        `*DAFTAR TRANSAKSI - CRAFTKITA POS APP v1.0*\n` +
+        `ID Transaksi: *${displayCode}*\n` +
         `Marketplace: *${mpName}*\n` +
         `Waktu Rekap: ${formattedDate}\n` +
         `--------------------------------\n` +
         `${itemsLines}\n` +
         `--------------------------------\n` +
-        `Catatan Order: *${noteText}*\n` +
         `*TOTAL TAGIHAN: ${formatRupiah(trx.total)}*\n\n` +
-        `Terima kasih telah berbelanja!`;
+        `Terimakasih 😊 mohon cek kembali total order`;
 
       const waUrl = `https://wa.me/${DEFAULT_WA_NUMBER}?text=${encodeURIComponent(message)}`;
       window.open(waUrl, '_blank');
@@ -775,6 +890,7 @@
       const captureEl = document.getElementById('receipt-capture-area');
       const btn = document.getElementById('btn-save-image');
       const originalText = btn.innerHTML;
+      const displayCode = getDisplayTrxCode(activeReceiptData);
 
       btn.disabled = true;
       btn.innerHTML = `<span>Memproses Gambar...</span>`;
@@ -787,7 +903,7 @@
         });
 
         const link = document.createElement('a');
-        link.download = `Struk_TRX-${activeReceiptData.id}.png`;
+        link.download = `${displayCode}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
       } catch (err) {
@@ -885,7 +1001,7 @@
     }
 
     // ========================================================
-    // LOGIKA LAPORAN M-BANKING & FILTER PERIODE
+    // LOGIKA LAPORAN M-BANKING, BREAKDOWN E-COMMERCE & FILTER
     // ========================================================
     async function openHistoryModal() {
       const modal = document.getElementById('history-modal');
@@ -962,19 +1078,46 @@
       let totalRevenue = 0;
       let totalItemsSold = 0;
 
+      // Hitung per E-Commerce
+      let shopeeCount = 0;
+      let shopeeRevenue = 0;
+      let tiktokCount = 0;
+      let tiktokRevenue = 0;
+
       filteredTransactions.forEach(trx => {
-        totalRevenue += Number(trx.total);
+        const trxTotal = Number(trx.total);
+        totalRevenue += trxTotal;
+
+        const mp = trx.marketplace || 'Shopee';
+        if (mp === 'TikTok Shop') {
+          tiktokCount += 1;
+          tiktokRevenue += trxTotal;
+        } else {
+          shopeeCount += 1;
+          shopeeRevenue += trxTotal;
+        }
+
         trx.items.forEach(item => {
           totalItemsSold += Number(item.qty);
         });
       });
 
       const formattedRev = isNominalHidden ? 'Rp ••••••••' : formatRupiah(totalRevenue);
+      const formattedShopeeRev = isNominalHidden ? 'Rp ••••••' : formatRupiah(shopeeRevenue);
+      const formattedTiktokRev = isNominalHidden ? 'Rp ••••••' : formatRupiah(tiktokRevenue);
 
+      // Update Kartu Utama Dashboard
       document.getElementById('mbanking-revenue').textContent = formattedRev;
       document.getElementById('mbanking-trx-count').textContent = `${filteredTransactions.length}x`;
       document.getElementById('mbanking-items-sold').textContent = `${totalItemsSold} pcs`;
 
+      // Update Kartu Breakdown Per E-Commerce
+      document.getElementById('mbanking-shopee-rev').textContent = formattedShopeeRev;
+      document.getElementById('mbanking-shopee-count').textContent = `${shopeeCount} Trx`;
+      document.getElementById('mbanking-tiktok-rev').textContent = formattedTiktokRev;
+      document.getElementById('mbanking-tiktok-count').textContent = `${tiktokCount} Trx`;
+
+      // Update Modal Mutasi
       document.getElementById('report-revenue').textContent = formattedRev;
       document.getElementById('report-trx-count').textContent = `${filteredTransactions.length} Transaksi`;
       document.getElementById('report-items-sold').textContent = `${totalItemsSold} pcs`;
@@ -988,24 +1131,26 @@
         const date = new Date(trx.created_at).toLocaleString('id-ID', {
           day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
         });
-        const itemsSummary = trx.items.map(i => `${i.name} (${i.qty}x)`).join(', ');
+        const itemsSummary = trx.items.map((i, idx) => {
+          const cust = i.customer || `Cust ${idx + 1}`;
+          return `[${cust}] ${i.name} (${i.qty}x)`;
+        }).join(', ');
         const trxAmountDisplay = isNominalHidden ? 'Rp ••••••' : formatRupiah(trx.total);
         const mpName = trx.marketplace || 'Shopee';
+        const displayCode = getDisplayTrxCode(trx);
         const mpBadgeClass = mpName === 'Shopee'
           ? 'bg-orange-600/20 text-orange-400 border-orange-500/30'
           : 'bg-cyan-600/20 text-cyan-400 border-cyan-500/30';
-        const noteText = (trx.notes && trx.notes.trim() !== '') ? trx.notes : DEFAULT_NOTE_TEXT;
 
         return `
           <div class="p-3.5 rounded-xl bg-darkbg border border-borderdark flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-semibold text-slate-400">#TRX-${trx.id}</span>
+                <span class="text-xs font-extrabold text-slate-200">${displayCode}</span>
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${mpBadgeClass}">${mpName}</span>
                 <span class="text-xs text-slate-400">• Waktu Rekap: ${date}</span>
               </div>
               <p class="text-sm font-medium text-slate-100">${itemsSummary}</p>
-              <p class="text-[11px] text-slate-400">Catatan: <span class="text-slate-300 font-semibold">${noteText}</span></p>
             </div>
             <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
               <span class="font-bold text-emerald-400">${trxAmountDisplay}</span>
@@ -1028,7 +1173,7 @@
     }
 
     // ========================================================
-    // EXPORT EXCEL PREMIUM DENGAN BORDER TEGAS & FONT BOLD
+    // EXPORT EXCEL: WARNA BERBEDA SHOPEE VS TIKTOK & KOSONG HANDLING
     // ========================================================
     function getPeriodLabel() {
       if (currentFilterMode === 'daily') return `Harian (${document.getElementById('dash-input-daily').value})`;
@@ -1038,11 +1183,6 @@
     }
 
     function exportToExcel() {
-      if (filteredTransactions.length === 0) {
-        alert('Tidak ada data transaksi pada periode ini untuk di-export.');
-        return;
-      }
-
       const periodLabel = getPeriodLabel();
 
       const thinBorder = {
@@ -1092,7 +1232,7 @@
       };
 
       const aoa = [
-        [{ v: 'LAPORAN PENJUALAN & PENGHASILAN — ONLINE SHOP POS', s: titleStyle }],
+        [{ v: 'DAFTAR TRANSAKSI - CRAFTKITA POS APP v1.0', s: titleStyle }],
         [{ v: `Periode Laporan: ${periodLabel}  |  Dicetak: ${new Date().toLocaleString('id-ID')}`, s: subtitleStyle }],
         [],
         [
@@ -1100,13 +1240,64 @@
           { v: 'ID TRANSAKSI', s: headerStyle },
           { v: 'MARKETPLACE', s: headerStyle },
           { v: 'WAKTU REKAP', s: headerStyle },
+          { v: 'URUTAN CUST', s: headerStyle },
           { v: 'NAMA PRODUK', s: headerStyle },
-          { v: 'CATATAN ORDER', s: headerStyle },
+          { v: 'CATATAN PRODUK', s: headerStyle },
           { v: 'HARGA SATUAN (Rp)', s: headerStyle },
           { v: 'QTY', s: headerStyle },
           { v: 'SUBTOTAL (Rp)', s: headerStyle }
         ]
       ];
+
+      // Jika pada hari/periode tersebut tidak ada transaksi, tetap generate Excel dengan keterangan "TIDAK ADA TRANSAKSI"
+      if (filteredTransactions.length === 0) {
+        const emptyRowStyle = {
+          font: { name: 'Calibri', sz: 12, bold: true, color: { rgb: '991B1B' } },
+          fill: { fgColor: { rgb: 'FEF2F2' } },
+          border: thinBorder,
+          alignment: { vertical: 'center', horizontal: 'center' }
+        };
+
+        const emptyRow = Array.from({ length: 10 }, (_, i) => ({
+          v: i === 0 ? 'TIDAK ADA TRANSAKSI' : '',
+          s: emptyRowStyle
+        }));
+        aoa.push(emptyRow);
+
+        aoa.push([
+          { v: '', s: totalRowLabelStyle },
+          { v: '', s: totalRowLabelStyle },
+          { v: '', s: totalRowLabelStyle },
+          { v: '', s: totalRowLabelStyle },
+          { v: '', s: totalRowLabelStyle },
+          { v: '', s: totalRowLabelStyle },
+          { v: '', s: totalRowLabelStyle },
+          { v: 'TOTAL KESELURUHAN', s: totalRowLabelStyle },
+          { v: 0, s: { ...totalRowValueStyle, alignment: { vertical: 'center', horizontal: 'center' } } },
+          { v: 0, s: totalRowValueStyle }
+        ]);
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!cols'] = [
+          { wch: 6 }, { wch: 22 }, { wch: 16 }, { wch: 22 }, { wch: 16 },
+          { wch: 30 }, { wch: 28 }, { wch: 20 }, { wch: 10 }, { wch: 22 }
+        ];
+        ws['!rows'] = [
+          { hpt: 26 }, { hpt: 20 }, { hpt: 10 }, { hpt: 28 }, { hpt: 30 }, { hpt: 26 }
+        ];
+        ws['!merges'] = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: 9 } },
+          { s: { r: 1, c: 0 }, e: { r: 1, c: 9 } },
+          { s: { r: 4, c: 0 }, e: { r: 4, c: 9 } },
+          { s: { r: 5, c: 0 }, e: { r: 5, c: 7 } }
+        ];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Daftar Transaksi');
+        const safeFilename = periodLabel.replace(/[^a-zA-Z0-9_-]/g, '_');
+        XLSX.writeFile(wb, `Daftar_Transaksi_POS_${safeFilename}.xlsx`);
+        return;
+      }
 
       let rowNumber = 1;
       let grandTotalQty = 0;
@@ -1117,33 +1308,46 @@
           day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
         });
         const mpName = trx.marketplace || 'Shopee';
-        const noteText = (trx.notes && trx.notes.trim() !== '') ? trx.notes : DEFAULT_NOTE_TEXT;
+        const displayCode = getDisplayTrxCode(trx);
+        const isTiktok = mpName === 'TikTok Shop';
 
-        trx.items.forEach(item => {
+        // Warna latar baris & badge kolom marketplace berbeda antara Shopee (Oranye) vs TikTok Shop (Cyan/Biru)
+        const rowBgColor = isTiktok ? 'ECFEFF' : 'FFF7ED';
+        const mpCellBgColor = isTiktok ? 'CFFAFE' : 'FFEDD5';
+        const mpTextColor = isTiktok ? '0E7490' : 'C2410C';
+
+        trx.items.forEach((item, idx) => {
           const subtotal = Number(item.price) * Number(item.qty);
           grandTotalQty += Number(item.qty);
           grandTotalAmount += subtotal;
 
-          const isEven = rowNumber % 2 === 0;
-          const rowFill = isEven ? { fgColor: { rgb: 'F8FAFC' } } : { fgColor: { rgb: 'FFFFFF' } };
+          const custLabel = item.customer || `Cust ${idx + 1}`;
+          const noteText = (item.note && item.note.trim() !== '') ? item.note.trim() : DEFAULT_NOTE_TEXT;
 
           const cellCenter = {
             font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: '1E293B' } },
-            fill: rowFill,
+            fill: { fgColor: { rgb: rowBgColor } },
+            border: thinBorder,
+            alignment: { vertical: 'center', horizontal: 'center' }
+          };
+
+          const cellMarketplace = {
+            font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: mpTextColor } },
+            fill: { fgColor: { rgb: mpCellBgColor } },
             border: thinBorder,
             alignment: { vertical: 'center', horizontal: 'center' }
           };
 
           const cellLeft = {
             font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: '0F172A' } },
-            fill: rowFill,
+            fill: { fgColor: { rgb: rowBgColor } },
             border: thinBorder,
             alignment: { vertical: 'center', horizontal: 'left' }
           };
 
           const cellCurrency = {
             font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: '0F172A' } },
-            fill: rowFill,
+            fill: { fgColor: { rgb: rowBgColor } },
             border: thinBorder,
             numFmt: '#,##0',
             alignment: { vertical: 'center', horizontal: 'right' }
@@ -1151,9 +1355,10 @@
 
           aoa.push([
             { v: rowNumber, s: cellCenter },
-            { v: `TRX-${trx.id}`, s: cellCenter },
-            { v: mpName, s: cellCenter },
+            { v: displayCode, s: cellCenter },
+            { v: mpName, s: cellMarketplace },
             { v: tanggal, s: cellCenter },
+            { v: custLabel, s: cellCenter },
             { v: item.name, s: cellLeft },
             { v: noteText, s: cellLeft },
             { v: Number(item.price), s: cellCurrency },
@@ -1172,6 +1377,7 @@
         { v: '', s: totalRowLabelStyle },
         { v: '', s: totalRowLabelStyle },
         { v: '', s: totalRowLabelStyle },
+        { v: '', s: totalRowLabelStyle },
         { v: 'TOTAL KESELURUHAN', s: totalRowLabelStyle },
         { v: grandTotalQty, s: { ...totalRowValueStyle, alignment: { vertical: 'center', horizontal: 'center' } } },
         { v: grandTotalAmount, s: totalRowValueStyle }
@@ -1181,11 +1387,12 @@
 
       ws['!cols'] = [
         { wch: 6 },  // NO
-        { wch: 15 }, // ID TRANSAKSI
+        { wch: 22 }, // ID TRANSAKSI
         { wch: 16 }, // MARKETPLACE
         { wch: 22 }, // WAKTU REKAP
-        { wch: 32 }, // NAMA PRODUK
-        { wch: 28 }, // CATATAN ORDER
+        { wch: 16 }, // URUTAN CUST
+        { wch: 30 }, // NAMA PRODUK
+        { wch: 28 }, // CATATAN PRODUK
         { wch: 20 }, // HARGA SATUAN
         { wch: 10 }, // QTY
         { wch: 22 }  // SUBTOTAL
@@ -1200,16 +1407,16 @@
 
       const lastRowIdx = aoa.length - 1;
       ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } },
-        { s: { r: lastRowIdx, c: 0 }, e: { r: lastRowIdx, c: 6 } }
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 9 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 9 } },
+        { s: { r: lastRowIdx, c: 0 }, e: { r: lastRowIdx, c: 7 } }
       ];
 
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Laporan Keuangan');
+      XLSX.utils.book_append_sheet(wb, ws, 'Daftar Transaksi');
 
       const safeFilename = periodLabel.replace(/[^a-zA-Z0-9_-]/g, '_');
-      XLSX.writeFile(wb, `Laporan_POS_${safeFilename}.xlsx`);
+      XLSX.writeFile(wb, `Daftar_Transaksi_POS_${safeFilename}.xlsx`);
     }
 
     initApp();
