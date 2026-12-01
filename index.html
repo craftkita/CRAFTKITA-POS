@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Online Shop POS — Supabase Connected</title>
+  <title>Online Shop POS — Laporan & Keuangan</title>
   
   <!-- Memuat Plus Jakarta Sans Lengkap (Mendukung Stylistic Set SS03) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
@@ -29,9 +29,9 @@
     }
   </script>
 
-  <!-- Supabase JS Client & SheetJS (Export Excel) -->
- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Supabase JS Client & XLSX-JS-Style (Mendukung Styling Bold, Warna, Border Excel) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 
   <style>
     /* Mengaktifkan Lingkar Alternates - SS 03 pada seluruh elemen */
@@ -45,6 +45,13 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0B0F19; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    
+    /* Warna ikon kalender agar terlihat jelas di dark mode */
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="month"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
@@ -65,8 +72,8 @@
       </div>
 
       <div class="flex items-center gap-2.5">
-        <button onclick="openHistoryModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium border border-slate-700 transition">
-          Riwayat & Excel
+        <button onclick="openHistoryModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700 transition flex items-center gap-2">
+          <span>Laporan & Excel</span>
         </button>
         <button id="admin-btn" onclick="toggleAdminMode()" class="px-3.5 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 text-sm font-semibold transition">
           Login Admin
@@ -93,9 +100,7 @@
         </div>
 
         <!-- Grid Produk -->
-        <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[65vh] overflow-y-auto pr-1">
-          <!-- Item produk dirender via JS -->
-        </div>
+        <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[65vh] overflow-y-auto pr-1"></div>
       </div>
     </section>
 
@@ -157,19 +162,59 @@
     </div>
   </div>
 
-  <!-- Modal Riwayat & Export Excel -->
-  <div id="history-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-cardbg border border-borderdark rounded-2xl w-full max-w-2xl p-6 flex flex-col max-h-[85vh]">
-      <div class="flex items-center justify-between pb-4 border-b border-borderdark">
-        <h3 class="font-bold text-lg">Riwayat Transaksi (Supabase)</h3>
+  <!-- Modal Laporan Keuangan (Harian, Bulanan, Tahunan) & Export Excel -->
+  <div id="history-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-cardbg border border-borderdark rounded-2xl w-full max-w-4xl p-5 sm:p-6 flex flex-col max-h-[90vh]">
+      
+      <!-- Header Modal -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-borderdark">
+        <div>
+          <h3 class="font-bold text-lg sm:text-xl">Laporan Penghasilan & Transaksi</h3>
+          <p class="text-xs text-slate-400">Filter berdasarkan hari, bulan, atau tahun dan export ke Excel</p>
+        </div>
         <div class="flex items-center gap-2">
-          <button onclick="exportToExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">
-            Download .XLSX
+          <button onclick="exportToExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition">
+            Export Excel (.XLSX)
           </button>
-          <button onclick="closeHistoryModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium">Tutup</button>
+          <button onclick="closeHistoryModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-semibold">Tutup</button>
         </div>
       </div>
-      <div id="history-list" class="my-4 overflow-y-auto space-y-3 pr-1">
+
+      <!-- Kontrol Filter Periode (Hari / Bulan / Tahun / Semua) -->
+      <div class="my-4 p-3.5 rounded-xl bg-darkbg border border-borderdark flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="setFilterMode('daily')" id="btn-filter-daily" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">Harian</button>
+          <button onclick="setFilterMode('monthly')" id="btn-filter-monthly" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Bulanan</button>
+          <button onclick="setFilterMode('yearly')" id="btn-filter-yearly" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Tahunan</button>
+          <button onclick="setFilterMode('all')" id="btn-filter-all" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Semua</button>
+        </div>
+
+        <!-- Input Pemilih Tanggal/Bulan/Tahun -->
+        <div class="flex items-center gap-2">
+          <input type="date" id="input-daily" onchange="applyFilter()" class="px-3 py-1.5 rounded-lg bg-cardbg border border-borderdark text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
+          <input type="month" id="input-monthly" onchange="applyFilter()" class="hidden px-3 py-1.5 rounded-lg bg-cardbg border border-borderdark text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
+          <select id="input-yearly" onchange="applyFilter()" class="hidden px-3 py-1.5 rounded-lg bg-cardbg border border-borderdark text-xs font-semibold text-white focus:outline-none focus:border-indigo-500"></select>
+        </div>
+      </div>
+
+      <!-- Kartu Ringkasan Penghasilan -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+        <div class="p-3.5 rounded-xl bg-darkbg border border-borderdark">
+          <p class="text-xs text-slate-400">Total Penghasilan</p>
+          <p id="report-revenue" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-1">Rp 0</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-darkbg border border-borderdark">
+          <p class="text-xs text-slate-400">Jumlah Transaksi</p>
+          <p id="report-trx-count" class="text-xl sm:text-2xl font-extrabold text-indigo-400 mt-1">0 Transaksi</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-darkbg border border-borderdark">
+          <p class="text-xs text-slate-400">Total Produk Terjual</p>
+          <p id="report-items-sold" class="text-xl sm:text-2xl font-extrabold text-amber-400 mt-1">0 pcs</p>
+        </div>
+      </div>
+
+      <!-- Daftar Transaksi Terfilter -->
+      <div id="history-list" class="overflow-y-auto space-y-2.5 pr-1 flex-1">
         <p class="text-sm text-slate-400 text-center py-6">Memuat riwayat...</p>
       </div>
     </div>
@@ -177,25 +222,25 @@
 
   <!-- Konfigurasi & Logika Aplikasi -->
   <script>
-    // ==========================================
-    // 1. ISI KREDENSIAL SUPABASE ANDA DI SINI
-    // ==========================================
     const SUPABASE_URL = 'https://tlavsmdknkqspkjvfnxt.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsYXZzbWRrbmtxc3BranZmbnh0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDg2MjMsImV4cCI6MjExMTY4NDYyM30.ayj_g3HkrFpnAouzxKrvF8tbM-ALIK420RiOngQgtgU';
-    const ADMIN_PIN = '@Fitrah19122000'; // Ganti PIN admin sesuai keinginan
+    const ADMIN_PIN = '@Fitrah19122000';
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let products = [];
     let cart = [];
-    let transactions = [];
+    let allTransactions = [];
+    let filteredTransactions = [];
+    let currentFilterMode = 'daily';
     let isAdmin = false;
 
     const formatRupiah = (num) => 'Rp ' + Number(num).toLocaleString('id-ID');
 
-    // Inisialisasi & Muat Data dari Supabase
+    // Inisialisasi & Muat Data Produk dari Supabase
     async function initApp() {
       const statusEl = document.getElementById('db-status');
+      setupDefaultDates();
       try {
         const { data, error } = await db.from('products').select('*').order('created_at', { ascending: false });
         if (error) throw error;
@@ -208,6 +253,26 @@
         console.error(err);
         statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> Gagal terhubung (Cek URL/Key Supabase)`;
         statusEl.className = 'text-xs text-rose-400 flex items-center gap-1.5';
+      }
+    }
+
+    // Set nilai default filter hari ini, bulan ini, tahun ini
+    function setupDefaultDates() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+
+      document.getElementById('input-daily').value = `${yyyy}-${mm}-${dd}`;
+      document.getElementById('input-monthly').value = `${yyyy}-${mm}`;
+
+      const yearSelect = document.getElementById('input-yearly');
+      yearSelect.innerHTML = '';
+      for (let y = yyyy; y >= yyyy - 5; y--) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = `Tahun ${y}`;
+        yearSelect.appendChild(opt);
       }
     }
 
@@ -421,73 +486,303 @@
       }
     }
 
-    // Riwayat Transaksi & Export Excel (.xlsx)
+    // ========================================================
+    // LOGIKA LAPORAN KEUANGAN (HARIAN / BULANAN / TAHUNAN)
+    // ========================================================
     async function openHistoryModal() {
       const modal = document.getElementById('history-modal');
       const list = document.getElementById('history-list');
       modal.classList.remove('hidden');
-      list.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">Mengambil data dari Supabase...</p>`;
+      list.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">Mengambil data transaksi dari Supabase...</p>`;
 
       try {
         const { data, error } = await db.from('transactions').select('*').order('created_at', { ascending: false });
         if (error) throw error;
-        transactions = data || [];
-
-        if (transactions.length === 0) {
-          list.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">Belum ada riwayat transaksi.</p>`;
-          return;
-        }
-
-        list.innerHTML = transactions.map(trx => {
-          const date = new Date(trx.created_at).toLocaleString('id-ID');
-          const itemsSummary = trx.items.map(i => `${i.name} (${i.qty}x)`).join(', ');
-          return `
-            <div class="p-3.5 rounded-xl bg-darkbg border border-borderdark flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <p class="text-xs text-slate-400">#TRX-${trx.id} • ${date}</p>
-                <p class="text-sm font-medium mt-0.5">${itemsSummary}</p>
-              </div>
-              <span class="font-bold text-indigo-400 shrink-0">${formatRupiah(trx.total)}</span>
-            </div>
-          `;
-        }).join('');
+        allTransactions = data || [];
+        applyFilter();
       } catch (err) {
         list.innerHTML = `<p class="text-sm text-rose-400 text-center py-6">Gagal memuat data: ${err.message}</p>`;
       }
+    }
+
+    function setFilterMode(mode) {
+      currentFilterMode = mode;
+
+      // Update tampilan tombol tab
+      document.querySelectorAll('.filter-tab').forEach(btn => {
+        btn.className = 'filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      });
+      document.getElementById(`btn-filter-${mode}`).className = 'filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition';
+
+      // Tampilkan input yang sesuai
+      document.getElementById('input-daily').classList.toggle('hidden', mode !== 'daily');
+      document.getElementById('input-monthly').classList.toggle('hidden', mode !== 'monthly');
+      document.getElementById('input-yearly').classList.toggle('hidden', mode !== 'yearly');
+
+      applyFilter();
+    }
+
+    function getLocalDateParts(isoString) {
+      const d = new Date(isoString);
+      const yyyy = String(d.getFullYear());
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return {
+        fullDate: `${yyyy}-${mm}-${dd}`,
+        yearMonth: `${yyyy}-${mm}`,
+        year: yyyy
+      };
+    }
+
+    function applyFilter() {
+      const selectedDaily = document.getElementById('input-daily').value;
+      const selectedMonthly = document.getElementById('input-monthly').value;
+      const selectedYearly = document.getElementById('input-yearly').value;
+
+      filteredTransactions = allTransactions.filter(trx => {
+        const parts = getLocalDateParts(trx.created_at);
+        if (currentFilterMode === 'daily') return parts.fullDate === selectedDaily;
+        if (currentFilterMode === 'monthly') return parts.yearMonth === selectedMonthly;
+        if (currentFilterMode === 'yearly') return parts.year === selectedYearly;
+        return true; // mode 'all'
+      });
+
+      renderReportSummaryAndList();
+    }
+
+    function renderReportSummaryAndList() {
+      const list = document.getElementById('history-list');
+      let totalRevenue = 0;
+      let totalItemsSold = 0;
+
+      filteredTransactions.forEach(trx => {
+        totalRevenue += Number(trx.total);
+        trx.items.forEach(item => {
+          totalItemsSold += Number(item.qty);
+        });
+      });
+
+      document.getElementById('report-revenue').textContent = formatRupiah(totalRevenue);
+      document.getElementById('report-trx-count').textContent = `${filteredTransactions.length} Transaksi`;
+      document.getElementById('report-items-sold').textContent = `${totalItemsSold} pcs`;
+
+      if (filteredTransactions.length === 0) {
+        list.innerHTML = `<p class="text-sm text-slate-400 text-center py-8 bg-darkbg rounded-xl border border-borderdark">Tidak ada transaksi pada periode yang dipilih.</p>`;
+        return;
+      }
+
+      list.innerHTML = filteredTransactions.map(trx => {
+        const date = new Date(trx.created_at).toLocaleString('id-ID', {
+          day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+        const itemsSummary = trx.items.map(i => `${i.name} (${i.qty}x)`).join(', ');
+        return `
+          <div class="p-3.5 rounded-xl bg-darkbg border border-borderdark flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-semibold text-slate-400">#TRX-${trx.id} • ${date}</p>
+              <p class="text-sm font-medium mt-0.5 text-slate-100">${itemsSummary}</p>
+            </div>
+            <span class="font-bold text-emerald-400 shrink-0">${formatRupiah(trx.total)}</span>
+          </div>
+        `;
+      }).join('');
     }
 
     function closeHistoryModal() {
       document.getElementById('history-modal').classList.add('hidden');
     }
 
+    // ========================================================
+    // EXPORT EXCEL PREMIUM DENGAN BORDER TEGAS & FONT BOLD
+    // ========================================================
+    function getPeriodLabel() {
+      if (currentFilterMode === 'daily') {
+        const val = document.getElementById('input-daily').value;
+        return `Harian (${val})`;
+      }
+      if (currentFilterMode === 'monthly') {
+        const val = document.getElementById('input-monthly').value;
+        return `Bulanan (${val})`;
+      }
+      if (currentFilterMode === 'yearly') {
+        const val = document.getElementById('input-yearly').value;
+        return `Tahunan (${val})`;
+      }
+      return 'Semua Periode';
+    }
+
     function exportToExcel() {
-      if (transactions.length === 0) {
-        alert('Tidak ada data transaksi untuk di-export.');
+      if (filteredTransactions.length === 0) {
+        alert('Tidak ada data transaksi pada periode ini untuk di-export.');
         return;
       }
 
-      const rows = [];
-      transactions.forEach(trx => {
-        const tanggal = new Date(trx.created_at).toLocaleString('id-ID');
+      const periodLabel = getPeriodLabel();
+
+      // Definisi Style Border Tegas & Font Bold
+      const thinBorder = {
+        top: { style: 'thin', color: { rgb: '1E293B' } },
+        bottom: { style: 'thin', color: { rgb: '1E293B' } },
+        left: { style: 'thin', color: { rgb: '1E293B' } },
+        right: { style: 'thin', color: { rgb: '1E293B' } }
+      };
+
+      const mediumBorder = {
+        top: { style: 'medium', color: { rgb: '0F172A' } },
+        bottom: { style: 'medium', color: { rgb: '0F172A' } },
+        left: { style: 'medium', color: { rgb: '0F172A' } },
+        right: { style: 'medium', color: { rgb: '0F172A' } }
+      };
+
+      const titleStyle = {
+        font: { name: 'Calibri', sz: 15, bold: true, color: { rgb: '0F172A' } },
+        alignment: { vertical: 'center', horizontal: 'left' }
+      };
+
+      const subtitleStyle = {
+        font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: '475569' } },
+        alignment: { vertical: 'center', horizontal: 'left' }
+      };
+
+      const headerStyle = {
+        font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { fgColor: { rgb: '0F172A' } }, // Navy gelap elegan
+        border: mediumBorder,
+        alignment: { vertical: 'center', horizontal: 'center' }
+      };
+
+      const totalRowLabelStyle = {
+        font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: '0F172A' } },
+        fill: { fgColor: { rgb: 'E2E8F0' } },
+        border: mediumBorder,
+        alignment: { vertical: 'center', horizontal: 'right' }
+      };
+
+      const totalRowValueStyle = {
+        font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: '0F172A' } },
+        fill: { fgColor: { rgb: 'E2E8F0' } },
+        border: mediumBorder,
+        numFmt: '#,##0',
+        alignment: { vertical: 'center', horizontal: 'right' }
+      };
+
+      // Susun Array Data Baris per Baris (AoA)
+      const aoa = [
+        [{ v: 'LAPORAN PENJUALAN & PENGHASILAN — ONLINE SHOP POS', s: titleStyle }],
+        [{ v: `Periode Laporan: ${periodLabel}  |  Dicetak: ${new Date().toLocaleString('id-ID')}`, s: subtitleStyle }],
+        [], // Baris kosong pemisah
+        [
+          { v: 'NO', s: headerStyle },
+          { v: 'ID TRANSAKSI', s: headerStyle },
+          { v: 'TANGGAL & WAKTU', s: headerStyle },
+          { v: 'NAMA PRODUK', s: headerStyle },
+          { v: 'HARGA SATUAN (Rp)', s: headerStyle },
+          { v: 'QTY', s: headerStyle },
+          { v: 'SUBTOTAL (Rp)', s: headerStyle }
+        ]
+      ];
+
+      let rowNumber = 1;
+      let grandTotalQty = 0;
+      let grandTotalAmount = 0;
+
+      filteredTransactions.forEach(trx => {
+        const tanggal = new Date(trx.created_at).toLocaleString('id-ID', {
+          day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+
         trx.items.forEach(item => {
-          rows.push({
-            'ID Transaksi': `TRX-${trx.id}`,
-            'Waktu': tanggal,
-            'Nama Produk': item.name,
-            'Harga Satuan': item.price,
-            'Qty': item.qty,
-            'Subtotal': item.price * item.qty
-          });
+          const subtotal = Number(item.price) * Number(item.qty);
+          grandTotalQty += Number(item.qty);
+          grandTotalAmount += subtotal;
+
+          // Zebra striping lembut agar mudah dibaca
+          const isEven = rowNumber % 2 === 0;
+          const rowFill = isEven ? { fgColor: { rgb: 'F8FAFC' } } : { fgColor: { rgb: 'FFFFFF' } };
+
+          const cellCenter = {
+            font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: '1E293B' } },
+            fill: rowFill,
+            border: thinBorder,
+            alignment: { vertical: 'center', horizontal: 'center' }
+          };
+
+          const cellLeft = {
+            font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: '0F172A' } },
+            fill: rowFill,
+            border: thinBorder,
+            alignment: { vertical: 'center', horizontal: 'left' }
+          };
+
+          const cellCurrency = {
+            font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: '0F172A' } },
+            fill: rowFill,
+            border: thinBorder,
+            numFmt: '#,##0',
+            alignment: { vertical: 'center', horizontal: 'right' }
+          };
+
+          aoa.push([
+            { v: rowNumber, s: cellCenter },
+            { v: `TRX-${trx.id}`, s: cellCenter },
+            { v: tanggal, s: cellCenter },
+            { v: item.name, s: cellLeft },
+            { v: Number(item.price), s: cellCurrency },
+            { v: Number(item.qty), s: cellCenter },
+            { v: subtotal, s: cellCurrency }
+          ]);
+
+          rowNumber++;
         });
       });
 
-      const worksheet = XLSX.utils.json_to_sheet(rows);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Laporan Penjualan');
-      XLSX.writeFile(workbook, `Laporan_POS_${new Date().toISOString().slice(0,10)}.xlsx`);
+      // Baris Penutup: GRAND TOTAL
+      aoa.push([
+        { v: '', s: totalRowLabelStyle },
+        { v: '', s: totalRowLabelStyle },
+        { v: '', s: totalRowLabelStyle },
+        { v: '', s: totalRowLabelStyle },
+        { v: 'TOTAL KESELURUHAN', s: totalRowLabelStyle },
+        { v: grandTotalQty, s: { ...totalRowValueStyle, alignment: { vertical: 'center', horizontal: 'center' } } },
+        { v: grandTotalAmount, s: totalRowValueStyle }
+      ]);
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+      // Mengatur lebar kolom agar rapi dan tidak terpotong
+      ws['!cols'] = [
+        { wch: 6 },  // NO
+        { wch: 16 }, // ID TRANSAKSI
+        { wch: 22 }, // TANGGAL & WAKTU
+        { wch: 34 }, // NAMA PRODUK
+        { wch: 20 }, // HARGA SATUAN
+        { wch: 10 }, // QTY
+        { wch: 22 }  // SUBTOTAL
+      ];
+
+      // Mengatur tinggi baris header & judul
+      ws['!rows'] = [
+        { hpt: 26 }, // Judul utama
+        { hpt: 20 }, // Subjudul periode
+        { hpt: 10 }, // Spasi
+        { hpt: 28 }  // Header tabel
+      ];
+
+      // Merge sel judul & baris total
+      const lastRowIdx = aoa.length - 1;
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }, // Merge Judul
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }, // Merge Periode
+        { s: { r: lastRowIdx, c: 0 }, e: { r: lastRowIdx, c: 4 } } // Merge Label TOTAL KESELURUHAN
+      ];
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Laporan Keuangan');
+
+      const safeFilename = periodLabel.replace(/[^a-zA-Z0-9_-]/g, '_');
+      XLSX.writeFile(wb, `Laporan_POS_${safeFilename}.xlsx`);
     }
 
-    // Jalankan saat halaman dibuka
     initApp();
   </script>
 </body>
