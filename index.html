@@ -46,6 +46,11 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0B0F19; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+
+    /* Scrollbar khusus preview struk agar tetap kontras di atas latar terang */
+    .receipt-scroll::-webkit-scrollbar { width: 6px; }
+    .receipt-scroll::-webkit-scrollbar-track { background: #0F172A; border-radius: 9999px; }
+    .receipt-scroll::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
     
     input[type="date"]::-webkit-calendar-picker-indicator,
     input[type="month"]::-webkit-calendar-picker-indicator {
@@ -274,7 +279,7 @@
               <span id="total-items" class="font-semibold text-slate-200">0 Cust • 0 pcs</span>
             </div>
             <div class="flex items-center justify-between">
-              <span class="font-semibold text-slate-300">Total Tagihan</span>
+              <span class="font-semibold text-slate-300">Total Pembayaran</span>
               <span id="total-price" class="text-2xl font-extrabold text-indigo-400">Rp 0</span>
             </div>
 
@@ -288,22 +293,31 @@
   </main>
 
   <!-- ========================================================== -->
-  <!-- MODAL DAFTAR TRANSAKSI (KIRIM WHATSAPP & SIMPAN GAMBAR)     -->
+  <!-- MODAL PREVIEW STRUK (KIRIM WHATSAPP & SIMPAN GAMBAR UTUH)  -->
   <!-- ========================================================== -->
-  <div id="receipt-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-cardbg border border-borderdark rounded-3xl w-full max-w-md p-5 sm:p-6 flex flex-col max-h-[92vh]">
+  <div id="receipt-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-cardbg border border-borderdark rounded-3xl w-full max-w-lg flex flex-col max-h-[94vh] shadow-2xl overflow-hidden">
       
-      <div class="flex items-center justify-between pb-3 border-b border-borderdark">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-          <h3 class="font-bold text-base sm:text-lg text-white">Transaksi Berhasil Disimpan</h3>
+      <!-- Header Modal -->
+      <div class="px-5 py-4 bg-slate-900/90 border-b border-borderdark flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <div>
+            <h3 class="font-bold text-sm sm:text-base text-white leading-tight">Preview Struk Transaksi</h3>
+            <p class="text-[11px] text-slate-400">Siap dikirim ke WhatsApp atau disimpan sebagai gambar</p>
+          </div>
         </div>
-        <button onclick="closeReceiptModal()" class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Tutup</button>
+        <button onclick="closeReceiptModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition">
+          Tutup
+        </button>
       </div>
 
-      <!-- Area Struk yang Akan Dijadikan Gambar (.PNG) -->
-      <div class="my-4 overflow-y-auto pr-1 flex justify-center">
-        <div id="receipt-capture-area" class="w-full bg-white text-slate-900 rounded-2xl p-5 sm:p-6 shadow-xl border border-slate-200">
+      <!-- Area Scroll Preview Struk (Dengan Bingkai Gelap Kontras) -->
+      <div class="p-4 sm:p-6 overflow-y-auto receipt-scroll bg-slate-950/60 flex justify-center items-start flex-1">
+        
+        <!-- Kertas Struk Putih (Target Capture Gambar) -->
+        <div id="receipt-capture-area" class="w-full max-w-[420px] bg-white text-slate-900 rounded-2xl p-6 sm:p-7 shadow-xl border border-slate-200">
+          
           <!-- Header Struk dengan Logo craftkita.id -->
           <div class="text-center border-b-2 border-dashed border-slate-300 pb-4">
             <div class="w-16 h-16 mx-auto mb-2.5 rounded-full overflow-hidden border-2 border-[#E6C8B0] shadow-sm bg-[#F5EFEA] flex items-center justify-center">
@@ -314,49 +328,49 @@
             <h4 class="font-extrabold text-base tracking-tight text-slate-900 leading-snug">
               DAFTAR TRANSAKSI - CRAFTKITA POS APP v1.0
             </h4>
-            <p class="text-[11px] font-medium text-slate-500 mt-0.5">craftkita.id • Everything You Need</p>
+            <p class="text-[11px] font-semibold text-slate-500 mt-0.5 tracking-wide">craftkita.id • Everything You Need</p>
           </div>
 
           <!-- Info ID Transaksi, Marketplace & Waktu Rekap -->
-          <div class="py-3 border-b border-dashed border-slate-300 text-xs space-y-1.5">
-            <div class="flex justify-between gap-2">
+          <div class="py-3.5 border-b border-dashed border-slate-300 text-xs space-y-2">
+            <div class="flex justify-between items-center gap-2">
               <span class="text-slate-500 font-medium shrink-0">ID Transaksi</span>
-              <span id="receipt-trx-id" class="font-extrabold text-slate-900 text-right">CRFTKT-SHP-000000</span>
+              <span id="receipt-trx-id" class="font-extrabold text-slate-900 bg-slate-100 px-2 py-0.5 rounded text-right">CRFTKT-SHP-000000</span>
             </div>
-            <div class="flex justify-between">
+            <div class="flex justify-between items-center">
               <span class="text-slate-500 font-medium">Marketplace</span>
               <span id="receipt-marketplace" class="font-extrabold text-indigo-700">Shopee</span>
             </div>
-            <div class="flex justify-between">
+            <div class="flex justify-between items-center">
               <span class="text-slate-500 font-medium">Waktu Rekap</span>
               <span id="receipt-date" class="font-semibold text-slate-800">-</span>
             </div>
           </div>
 
           <!-- Daftar Item Struk Dikelompokkan Per Cust 1, Cust 2, dst -->
-          <div id="receipt-items-list" class="py-3.5 border-b-2 border-dashed border-slate-300 space-y-3 text-xs"></div>
+          <div id="receipt-items-list" class="py-4 border-b-2 border-dashed border-slate-300 space-y-3 text-xs"></div>
 
-          <!-- Ringkasan Total Struk -->
-          <div class="pt-3.5 space-y-1.5">
+          <!-- Ringkasan Total Pembayaran Struk -->
+          <div class="pt-4 space-y-2">
             <div class="flex justify-between text-xs text-slate-600 font-medium">
               <span>Total Barang</span>
               <span id="receipt-total-qty" class="font-bold text-slate-800">0 pcs</span>
             </div>
-            <div class="flex justify-between items-center pt-1">
-              <span class="font-extrabold text-sm text-slate-900">TOTAL TAGIHAN</span>
+            <div class="flex justify-between items-center pt-1.5 border-t border-slate-100">
+              <span class="font-extrabold text-sm text-slate-900 tracking-tight">TOTAL PEMBAYARAN</span>
               <span id="receipt-total-price" class="font-extrabold text-xl text-indigo-700">Rp 0</span>
             </div>
           </div>
 
           <!-- Footer Struk -->
-          <div class="mt-5 pt-3 border-t border-slate-200 text-center">
+          <div class="mt-5 pt-3.5 border-t border-dashed border-slate-300 text-center">
             <p class="text-[12px] font-bold text-slate-800">Terimakasih 😊 mohon cek kembali total order</p>
           </div>
         </div>
       </div>
 
-      <!-- Tombol Aksi: Kirim ke WhatsApp & Simpan Jadi Gambar -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+      <!-- Footer Tombol Aksi Modal -->
+      <div class="px-5 py-4 bg-slate-900/90 border-t border-borderdark grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0">
         <button onclick="sendReceiptToWhatsApp()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/40 transition">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
             <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
@@ -969,27 +983,29 @@
 
       const itemsHtml = grouped.map(group => {
         const rowsHtml = group.items.map((item, iIdx) => `
-          <div class="pl-2.5 border-l-2 border-indigo-200 space-y-0.5">
-            <div class="flex justify-between items-start gap-2">
-              <div class="flex-1">
-                <p class="font-bold text-slate-900">${iIdx + 1}. ${item.name}</p>
-                <p class="text-[11px] text-slate-500">${item.qty} x ${formatRupiah(item.price)}</p>
+          <div class="pl-3 border-l-2 border-indigo-300 space-y-1">
+            <div class="flex justify-between items-start gap-3">
+              <div class="flex-1 min-w-0">
+                <p class="font-bold text-slate-900 leading-snug">${iIdx + 1}. ${item.name}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">${item.qty} x ${formatRupiah(item.price)}</p>
               </div>
-              <span class="font-bold text-slate-900 shrink-0">${formatRupiah(item.subtotal)}</span>
+              <span class="font-bold text-slate-900 shrink-0 text-right">${formatRupiah(item.subtotal)}</span>
             </div>
-            <p class="text-[10px] text-slate-600">Catatan: <span class="font-semibold text-slate-800">${item.note}</span></p>
+            <p class="text-[10.5px] text-slate-600 bg-white px-2 py-1 rounded border border-slate-200/70">
+              Catatan: <span class="font-semibold text-slate-800">${item.note}</span>
+            </p>
           </div>
         `).join('');
 
         return `
-          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80 space-y-2">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-1">
-              <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 font-extrabold text-[11px] uppercase">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <span class="px-2.5 py-0.5 rounded-md bg-indigo-600 text-white font-extrabold text-[11px] uppercase tracking-wide">
                 ${group.customer}
               </span>
               <span class="text-[11px] font-bold text-slate-700">Subtotal: ${formatRupiah(group.subtotalCust)}</span>
             </div>
-            <div class="space-y-2">
+            <div class="space-y-2.5">
               ${rowsHtml}
             </div>
           </div>
@@ -1033,16 +1049,17 @@
         `--------------------------------\n` +
         `${customerBlocks}\n` +
         `--------------------------------\n` +
-        `*TOTAL TAGIHAN: ${formatRupiah(trx.total)}*\n\n` +
+        `*TOTAL PEMBAYARAN: ${formatRupiah(trx.total)}*\n\n` +
         `Terimakasih 😊 mohon cek kembali total order`;
 
       const waUrl = `https://wa.me/${DEFAULT_WA_NUMBER}?text=${encodeURIComponent(message)}`;
       window.open(waUrl, '_blank');
     }
 
+    // Export Gambar Struk Ukuran Penuh (Bebas Terpotong Meskipun Panjang)
     async function downloadReceiptAsImage() {
       if (!activeReceiptData) return;
-      const captureEl = document.getElementById('receipt-capture-area');
+      const sourceEl = document.getElementById('receipt-capture-area');
       const btn = document.getElementById('btn-save-image');
       const originalText = btn.innerHTML;
       const displayCode = getDisplayTrxCode(activeReceiptData);
@@ -1050,10 +1067,43 @@
       btn.disabled = true;
       btn.innerHTML = `<span>Memproses Gambar...</span>`;
 
+      // Buat wrapper off-screen tanpa batas tinggi/overflow agar seluruh konten tertangkap utuh
+      const exportWrapper = document.createElement('div');
+      exportWrapper.style.position = 'fixed';
+      exportWrapper.style.left = '-99999px';
+      exportWrapper.style.top = '0';
+      exportWrapper.style.width = '460px';
+      exportWrapper.style.padding = '20px';
+      exportWrapper.style.backgroundColor = '#F1F5F9';
+      exportWrapper.style.zIndex = '-1';
+
+      const clonedReceipt = sourceEl.cloneNode(true);
+      clonedReceipt.style.width = '420px';
+      clonedReceipt.style.maxWidth = '420px';
+      clonedReceipt.style.height = 'auto';
+      clonedReceipt.style.maxHeight = 'none';
+      clonedReceipt.style.overflow = 'visible';
+      clonedReceipt.style.margin = '0 auto';
+
+      exportWrapper.appendChild(clonedReceipt);
+      document.body.appendChild(exportWrapper);
+
       try {
-        const canvas = await html2canvas(captureEl, {
+        // Beri jeda singkat agar browser selesai merender layout penuh kloningan
+        await new Promise(resolve => setTimeout(resolve, 120));
+
+        const fullWidth = exportWrapper.offsetWidth;
+        const fullHeight = exportWrapper.scrollHeight;
+
+        const canvas = await html2canvas(exportWrapper, {
           scale: 3,
-          backgroundColor: '#FFFFFF',
+          width: fullWidth,
+          height: fullHeight,
+          windowWidth: fullWidth,
+          windowHeight: fullHeight,
+          scrollX: 0,
+          scrollY: 0,
+          backgroundColor: '#F1F5F9',
           useCORS: true
         });
 
@@ -1064,6 +1114,7 @@
       } catch (err) {
         alert('Gagal membuat gambar struk: ' + err.message);
       } finally {
+        document.body.removeChild(exportWrapper);
         btn.disabled = false;
         btn.innerHTML = originalText;
       }
