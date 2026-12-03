@@ -2,8 +2,8 @@
 <html lang="id" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CRAFTKITA POS APP v1.0 — Multi-Item Per Cust</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CRAFTKITA POS APP v1.0 — Mobile & Desktop</title>
   <link rel="icon" type="image/jpeg" href="logo-craftkita.jpg" />
   
   <!-- Memuat Plus Jakarta Sans Lengkap (Mendukung Stylistic Set SS03) -->
@@ -40,14 +40,18 @@
       font-family: 'Plus Jakarta Sans', sans-serif;
       font-feature-settings: "ss03" 1, "cv03" 1;
       -webkit-font-feature-settings: "ss03" 1, "cv03" 1;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body { background-color: #0B0F19; color: #F8FAFC; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: #0B0F19; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
 
-    .receipt-scroll::-webkit-scrollbar { width: 6px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .receipt-scroll::-webkit-scrollbar { width: 5px; }
     .receipt-scroll::-webkit-scrollbar-track { background: #0F172A; border-radius: 9999px; }
     .receipt-scroll::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
     
@@ -58,31 +62,31 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white pb-24 lg:pb-8">
 
-  <!-- Navbar -->
-  <header class="sticky top-0 z-30 bg-cardbg/90 backdrop-blur border-b border-borderdark px-4 lg:px-8 py-3.5">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5">
+  <!-- Navbar Ringkas -->
+  <header class="sticky top-0 z-30 bg-cardbg/95 backdrop-blur border-b border-borderdark px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
         <!-- Logo craftkita.id -->
-        <div class="w-12 h-12 rounded-full overflow-hidden border-2 border-[#E6C8B0]/60 shadow-lg bg-[#F5EFEA] shrink-0 flex items-center justify-center">
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full overflow-hidden border-2 border-[#E6C8B0]/60 shadow-lg bg-[#F5EFEA] shrink-0 flex items-center justify-center">
           <img src="logo-craftkita.jpg" alt="Logo craftkita.id" class="w-full h-full object-cover scale-110"
             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
           <span class="hidden w-full h-full items-center justify-center bg-[#E6C8B0] text-[#5C3A21] font-extrabold text-xs">CK</span>
         </div>
-        <div>
-          <h1 class="font-bold text-lg sm:text-xl leading-tight tracking-tight text-white">CRAFTKITA POS APP v1.0</h1>
-          <p id="db-status" class="text-xs text-amber-400 flex items-center gap-1.5 mt-0.5">
-            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Menghubungkan ke Supabase...
+        <div class="min-w-0">
+          <h1 class="font-bold text-sm sm:text-xl leading-tight tracking-tight text-white truncate">CRAFTKITA POS v1.0</h1>
+          <p id="db-status" class="text-[11px] sm:text-xs text-amber-400 flex items-center gap-1.5 mt-0.5 truncate">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span> Menghubungkan...
           </p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2.5">
-        <span id="admin-badge" class="hidden px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-extrabold">
-          Mode Admin Aktif
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <span id="admin-badge" class="hidden px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] sm:text-xs font-extrabold">
+          Admin
         </span>
-        <button id="admin-btn" onclick="toggleAdminMode()" class="px-4 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 text-sm font-semibold transition">
+        <button id="admin-btn" onclick="toggleAdminMode()" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 text-xs sm:text-sm font-semibold transition">
           Login Admin
         </button>
       </div>
@@ -90,122 +94,118 @@
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-6 space-y-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
     
     <!-- ========================================================== -->
-    <!-- KARTU LAPORAN PENGHASILAN ALA M-BANKING (DASHBOARD DEPAN)  -->
+    <!-- KARTU LAPORAN PENGHASILAN ALA M-BANKING (RINGKAS DI HP)    -->
     <!-- ========================================================== -->
-    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 border border-indigo-400/20 p-5 sm:p-7 shadow-2xl shadow-indigo-950/50">
-      <div class="pointer-events-none absolute -right-16 -top-16 w-64 h-64 rounded-full bg-indigo-400/20 blur-3xl"></div>
-      <div class="pointer-events-none absolute -left-16 -bottom-20 w-64 h-64 rounded-full bg-emerald-400/10 blur-3xl"></div>
+    <section class="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 border border-indigo-400/20 p-4 sm:p-6 shadow-xl">
+      <div class="pointer-events-none absolute -right-16 -top-16 w-56 h-56 rounded-full bg-indigo-400/20 blur-3xl"></div>
 
-      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
         
-        <!-- Bagian Kiri: Saldo / Total Penghasilan & Breakdown Per Channel -->
-        <div class="space-y-3.5 flex-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-[11px] font-bold tracking-wide uppercase text-indigo-100">
-              Laporan Penghasilan
-            </span>
-            <span id="mbanking-period-badge" class="text-xs font-medium text-indigo-200">
-              Hari Ini
-            </span>
+        <!-- Bagian Atas / Kiri: Saldo Utama + Tombol Buka Rincian di Mobile -->
+        <div class="space-y-2.5 sm:space-y-3.5 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] sm:text-[11px] font-bold uppercase text-indigo-100">
+                Penghasilan
+              </span>
+              <span id="mbanking-period-badge" class="text-[11px] sm:text-xs font-medium text-indigo-200">
+                Hari Ini
+              </span>
+            </div>
+
+            <!-- Toggle Rincian Khusus Mobile -->
+            <button type="button" onclick="toggleMobileStats()" class="lg:hidden px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold text-white flex items-center gap-1 transition">
+              <span id="mobile-stats-toggle-text">Rincian & Filter</span>
+              <svg id="mobile-stats-chevron" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
           </div>
 
-          <div class="flex items-center gap-3.5">
-            <h2 id="mbanking-revenue" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+          <div class="flex items-center justify-between sm:justify-start gap-3">
+            <h2 id="mbanking-revenue" class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
               Rp 0
             </h2>
             <button onclick="toggleHideNominal()" title="Sembunyikan / Tampilkan Nominal" 
-              class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition border border-white/10">
-              <svg id="eye-open-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              class="p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition border border-white/10">
+              <svg id="eye-open-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
               </svg>
-              <svg id="eye-closed-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <svg id="eye-closed-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
               </svg>
             </button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-indigo-100/90">
-            <div class="flex items-center gap-1.5 bg-black/20 px-3 py-1.5 rounded-xl border border-white/10">
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              <span>Total Rekap: <strong id="mbanking-trx-count" class="text-white">0x</strong></span>
+          <!-- Ringkasan Cepat + Tombol Aksi Utama (Selalu Muncul) -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <div class="flex items-center gap-2 text-[11px] sm:text-xs text-indigo-100">
+              <span class="bg-black/25 px-2.5 py-1 rounded-lg border border-white/10">
+                Rekap: <strong id="mbanking-trx-count" class="text-white">0x</strong>
+              </span>
+              <span class="bg-black/25 px-2.5 py-1 rounded-lg border border-white/10">
+                Terjual: <strong id="mbanking-items-sold" class="text-white">0 pcs</strong>
+              </span>
             </div>
-            <div class="flex items-center gap-1.5 bg-black/20 px-3 py-1.5 rounded-xl border border-white/10">
-              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-              <span>Terjual: <strong id="mbanking-items-sold" class="text-white">0 pcs</strong></span>
+
+            <div class="flex items-center gap-1.5">
+              <button onclick="openHistoryModal()" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] sm:text-xs font-bold border border-white/15 transition">
+                Mutasi
+              </button>
+              <button onclick="exportToExcel()" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] sm:text-xs font-extrabold transition">
+                Excel
+              </button>
             </div>
           </div>
 
-          <!-- Ringkasan Transaksi Per Channel (Shopee, TikTok Shop & Customer Offline) -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 max-w-2xl">
-            <div class="bg-orange-500/15 backdrop-blur-md border border-orange-400/30 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <!-- Detail Per Channel (Tersembunyi di Mobile secara default, terbuka di Desktop) -->
+          <div id="mobile-collapsible-channels" class="hidden lg:grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1.5 max-w-2xl">
+            <div class="bg-orange-500/15 border border-orange-400/30 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-orange-400 shrink-0"></span>
-                  <span class="text-[11px] font-bold uppercase tracking-wide text-orange-200 truncate">Shopee</span>
-                </div>
-                <p id="mbanking-shopee-rev" class="text-sm sm:text-base font-extrabold text-white mt-0.5 truncate">Rp 0</p>
+                <span class="text-[10px] font-bold uppercase text-orange-200 block">Shopee</span>
+                <p id="mbanking-shopee-rev" class="text-xs sm:text-sm font-extrabold text-white truncate">Rp 0</p>
               </div>
-              <span id="mbanking-shopee-count" class="px-2 py-1 rounded-xl bg-orange-500/25 text-orange-100 text-[11px] font-extrabold shrink-0">
-                0 Trx
-              </span>
+              <span id="mbanking-shopee-count" class="px-2 py-0.5 rounded-lg bg-orange-500/25 text-orange-100 text-[10px] font-extrabold shrink-0">0 Trx</span>
             </div>
 
-            <div class="bg-cyan-500/15 backdrop-blur-md border border-cyan-400/30 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="bg-cyan-500/15 border border-cyan-400/30 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-cyan-400 shrink-0"></span>
-                  <span class="text-[11px] font-bold uppercase tracking-wide text-cyan-200 truncate">TikTok Shop</span>
-                </div>
-                <p id="mbanking-tiktok-rev" class="text-sm sm:text-base font-extrabold text-white mt-0.5 truncate">Rp 0</p>
+                <span class="text-[10px] font-bold uppercase text-cyan-200 block">TikTok Shop</span>
+                <p id="mbanking-tiktok-rev" class="text-xs sm:text-sm font-extrabold text-white truncate">Rp 0</p>
               </div>
-              <span id="mbanking-tiktok-count" class="px-2 py-1 rounded-xl bg-cyan-500/25 text-cyan-100 text-[11px] font-extrabold shrink-0">
-                0 Trx
-              </span>
+              <span id="mbanking-tiktok-count" class="px-2 py-0.5 rounded-lg bg-cyan-500/25 text-cyan-100 text-[10px] font-extrabold shrink-0">0 Trx</span>
             </div>
 
-            <div class="bg-purple-500/15 backdrop-blur-md border border-purple-400/30 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="bg-purple-500/15 border border-purple-400/30 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-purple-400 shrink-0"></span>
-                  <span class="text-[11px] font-bold uppercase tracking-wide text-purple-200 truncate">Customer Offline</span>
-                </div>
-                <p id="mbanking-offline-rev" class="text-sm sm:text-base font-extrabold text-white mt-0.5 truncate">Rp 0</p>
+                <span class="text-[10px] font-bold uppercase text-purple-200 block">Customer Offline</span>
+                <p id="mbanking-offline-rev" class="text-xs sm:text-sm font-extrabold text-white truncate">Rp 0</p>
               </div>
-              <span id="mbanking-offline-count" class="px-2 py-1 rounded-xl bg-purple-500/25 text-purple-100 text-[11px] font-extrabold shrink-0">
-                0 Trx
-              </span>
+              <span id="mbanking-offline-count" class="px-2 py-0.5 rounded-lg bg-purple-500/25 text-purple-100 text-[10px] font-extrabold shrink-0">0 Trx</span>
             </div>
           </div>
         </div>
 
-        <!-- Bagian Kanan: Filter Periode & Tombol Aksi Cepat -->
-        <div class="flex flex-col sm:items-end justify-between gap-3.5 bg-black/20 backdrop-blur-md p-4 rounded-2xl border border-white/10 shrink-0">
+        <!-- Bagian Kanan: Filter Periode (Tersembunyi di Mobile secara default, terbuka di Desktop) -->
+        <div id="mobile-collapsible-filters" class="hidden lg:flex flex-col sm:items-end justify-between gap-2.5 bg-black/25 p-3.5 rounded-2xl border border-white/10 shrink-0">
           <div class="flex flex-wrap items-center gap-1.5">
-            <button onclick="setFilterMode('daily')" id="dash-filter-daily" class="dash-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-indigo-900 shadow transition">Harian</button>
-            <button onclick="setFilterMode('monthly')" id="dash-filter-monthly" class="dash-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-white hover:bg-white/20 transition">Bulanan</button>
-            <button onclick="setFilterMode('yearly')" id="dash-filter-yearly" class="dash-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-white hover:bg-white/20 transition">Tahunan</button>
-            <button onclick="setFilterMode('all')" id="dash-filter-all" class="dash-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-white hover:bg-white/20 transition">Semua</button>
+            <button onclick="setFilterMode('daily')" id="dash-filter-daily" class="dash-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-indigo-900 shadow transition">Harian</button>
+            <button onclick="setFilterMode('monthly')" id="dash-filter-monthly" class="dash-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-white/10 text-white hover:bg-white/20 transition">Bulanan</button>
+            <button onclick="setFilterMode('yearly')" id="dash-filter-yearly" class="dash-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-white/10 text-white hover:bg-white/20 transition">Tahunan</button>
+            <button onclick="setFilterMode('all')" id="dash-filter-all" class="dash-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-white/10 text-white hover:bg-white/20 transition">Semua</button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
-            <input type="date" id="dash-input-daily" onchange="syncAndApplyFilter('daily', this.value)" class="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-white/15 text-xs font-semibold text-white focus:outline-none">
-            <input type="month" id="dash-input-monthly" onchange="syncAndApplyFilter('monthly', this.value)" class="hidden px-3 py-1.5 rounded-xl bg-slate-900/80 border border-white/15 text-xs font-semibold text-white focus:outline-none">
-            <select id="dash-input-yearly" onchange="syncAndApplyFilter('yearly', this.value)" class="hidden px-3 py-1.5 rounded-xl bg-slate-900/80 border border-white/15 text-xs font-semibold text-white focus:outline-none"></select>
-          </div>
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+            <input type="date" id="dash-input-daily" onchange="syncAndApplyFilter('daily', this.value)" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-white/15 text-xs font-semibold text-white focus:outline-none">
+            <input type="month" id="dash-input-monthly" onchange="syncAndApplyFilter('monthly', this.value)" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-white/15 text-xs font-semibold text-white focus:outline-none">
+            <select id="dash-input-yearly" onchange="syncAndApplyFilter('yearly', this.value)" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-white/15 text-xs font-semibold text-white focus:outline-none"></select>
 
-          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto pt-1">
-            <button onclick="openHistoryModal()" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/15 transition">
-              Mutasi Transaksi
-            </button>
-            <button onclick="exportToExcel()" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-emerald-950/30 transition">
-              Export Excel
-            </button>
-            <button id="dash-reset-all-btn" onclick="resetAllTransactionsWithPin()" class="hidden w-full sm:w-auto px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow-lg shadow-rose-950/40 transition">
-              Reset Semua Transaksi
+            <button id="dash-reset-all-btn" onclick="resetAllTransactionsWithPin()" class="hidden px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold transition">
+              Reset DB
             </button>
           </div>
         </div>
@@ -214,67 +214,64 @@
     </section>
 
     <!-- ========================================================== -->
-    <!-- GRID UTAMA: KATALOG PRODUK & KERANJANG MULTI-ITEM PER CUST -->
+    <!-- GRID UTAMA: KATALOG & KERANJANG (TAB DI MOBILE, SPLIT DI PC) -->
     <!-- ========================================================== -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
       
-      <!-- Kolom Kiri: Katalog Produk + Pilihan Channel E-Commerce / Offline (5 kolom) -->
-      <section class="lg:col-span-5 flex flex-col gap-4">
-        <div class="bg-cardbg border border-borderdark rounded-2xl p-4 sm:p-5 space-y-4">
+      <!-- Kolom Kiri: Katalog Produk (5 kolom di Desktop) -->
+      <section id="section-catalog" class="lg:col-span-5 flex flex-col gap-3">
+        <div class="bg-cardbg border border-borderdark rounded-2xl p-3.5 sm:p-5 space-y-3.5">
           
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 class="font-bold text-base sm:text-lg">Katalog Produk</h2>
-            <div class="flex items-center gap-2">
-              <input type="text" id="search-input" oninput="renderProducts()" placeholder="Cari produk..." 
-                class="w-full sm:w-44 px-3 py-2 rounded-xl bg-darkbg border border-borderdark text-xs sm:text-sm focus:outline-none focus:border-indigo-500">
-              <button id="add-product-btn" onclick="openProductModal()" class="hidden shrink-0 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
-                + Produk
-              </button>
+          <!-- Pencarian & Tambah Produk Admin -->
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <input type="text" id="search-input" oninput="renderProducts()" placeholder="Cari nama produk..." 
+                class="w-full px-3.5 py-2.5 rounded-xl bg-darkbg border border-borderdark text-xs sm:text-sm focus:outline-none focus:border-indigo-500">
             </div>
+            <button id="add-product-btn" onclick="openProductModal()" class="hidden shrink-0 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+              + Produk
+            </button>
           </div>
 
-          <!-- Pilihan Marketplace / Customer Offline -->
-          <div class="p-3 rounded-xl bg-darkbg border border-borderdark space-y-2">
-            <span class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Pilih Channel / Order:</span>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <button type="button" id="mp-btn-shopee" onclick="selectMarketplace('Shopee')" 
-                class="px-3 py-2 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-950/40">
-                <span class="w-2 h-2 rounded-full bg-white shrink-0"></span>
-                <span>Shopee</span>
-              </button>
-              <button type="button" id="mp-btn-tiktok" onclick="selectMarketplace('TikTok Shop')" 
-                class="px-3 py-2 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-800">
-                <span class="w-2 h-2 rounded-full bg-cyan-400 shrink-0"></span>
-                <span>TikTok Shop</span>
-              </button>
-              <button type="button" id="mp-btn-offline" onclick="selectMarketplace('Customer Offline')" 
-                class="px-3 py-2 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-800">
-                <span class="w-2 h-2 rounded-full bg-purple-400 shrink-0"></span>
-                <span>Customer Offline</span>
-              </button>
-            </div>
+          <!-- Pilihan Channel Sejajar 3 Kolom (Padat & Mudah Dijempol) -->
+          <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+            <button type="button" id="mp-btn-shopee" onclick="selectMarketplace('Shopee')" 
+              class="py-2 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold border transition flex items-center justify-center gap-1 bg-orange-600 text-white border-orange-500 shadow">
+              <span class="w-1.5 h-1.5 rounded-full bg-white shrink-0"></span>
+              <span>Shopee</span>
+            </button>
+            <button type="button" id="mp-btn-tiktok" onclick="selectMarketplace('TikTok Shop')" 
+              class="py-2 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold border transition flex items-center justify-center gap-1 bg-slate-800/80 text-slate-300 border-slate-700">
+              <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0"></span>
+              <span>TikTok</span>
+            </button>
+            <button type="button" id="mp-btn-offline" onclick="selectMarketplace('Customer Offline')" 
+              class="py-2 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold border transition flex items-center justify-center gap-1 bg-slate-800/80 text-slate-300 border-slate-700">
+              <span class="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0"></span>
+              <span>Offline</span>
+            </button>
           </div>
 
-          <!-- Grid Produk -->
-          <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[58vh] overflow-y-auto pr-1"></div>
+          <!-- Grid Produk 2 Kolom Rapi di Mobile & Desktop -->
+          <div id="product-grid" class="grid grid-cols-2 gap-2.5 sm:gap-3 lg:max-h-[58vh] lg:overflow-y-auto pr-0.5"></div>
         </div>
       </section>
 
-      <!-- Kolom Kanan: Keranjang Multi-Barang Per Cust (7 kolom) -->
-      <section class="lg:col-span-7 flex flex-col">
-        <div class="bg-cardbg border border-borderdark rounded-2xl p-4 sm:p-5 flex flex-col h-full justify-between sticky top-24">
+      <!-- Kolom Kanan: Keranjang Multi-Barang Per Cust (7 kolom di Desktop, Tab di Mobile) -->
+      <section id="section-cart" class="hidden lg:flex lg:col-span-7 flex-col">
+        <div class="bg-cardbg border border-borderdark rounded-2xl p-3.5 sm:p-5 flex flex-col h-full justify-between lg:sticky lg:top-24">
           <div>
             <!-- Header Keranjang -->
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-borderdark">
-              <div class="flex items-center gap-2">
-                <h2 class="font-bold text-base sm:text-lg">Pesanan Saat Ini</h2>
-                <span id="cart-mp-badge" class="px-2.5 py-0.5 rounded-lg bg-orange-600/20 text-orange-400 border border-orange-500/30 text-[11px] font-bold">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-borderdark">
+              <div class="flex items-center gap-2 min-w-0">
+                <h2 class="font-bold text-sm sm:text-lg truncate">Pesanan</h2>
+                <span id="cart-mp-badge" class="px-2 py-0.5 rounded-md bg-orange-600/20 text-orange-400 border border-orange-500/30 text-[10px] sm:text-[11px] font-bold shrink-0">
                   Shopee
                 </span>
               </div>
-              <div class="flex items-center gap-2">
-                <button onclick="addNewCustomerSlot()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow transition">
-                  + Cust Baru
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="addNewCustomerSlot()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow transition">
+                  + Cust
                 </button>
                 <button onclick="clearCart()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-400 font-semibold transition">
                   Reset
@@ -282,32 +279,32 @@
               </div>
             </div>
 
-            <!-- Bar Tab Pemilihan Cust Aktif -->
-            <div class="mt-3 p-2.5 rounded-xl bg-darkbg border border-borderdark space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-slate-400">Pilih Customer yang Sedang Diinput:</span>
-                <span id="active-cust-indicator" class="text-[11px] font-extrabold text-indigo-400">Aktif: Cust 1</span>
+            <!-- Bar Tab Pemilihan Cust Aktif (Horizontal Scroll di Mobile) -->
+            <div class="mt-2.5 p-2 rounded-xl bg-darkbg border border-borderdark space-y-1.5">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-[10px] sm:text-[11px] font-bold text-slate-400">Input untuk:</span>
+                <span id="active-cust-indicator" class="text-[10px] sm:text-[11px] font-extrabold text-indigo-400">Aktif: Cust 1</span>
               </div>
-              <div id="cust-selector-tabs" class="flex flex-wrap items-center gap-1.5"></div>
+              <div id="cust-selector-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
             </div>
 
             <!-- Daftar Kartu Customer beserta Banyak Barang di Dalamnya -->
-            <div id="cart-list" class="my-3.5 space-y-3.5 max-h-[45vh] overflow-y-auto pr-1"></div>
+            <div id="cart-list" class="my-3 space-y-3 lg:max-h-[45vh] lg:overflow-y-auto pr-0.5"></div>
           </div>
 
           <!-- Ringkasan Checkout -->
-          <div class="pt-3.5 border-t border-borderdark space-y-3">
-            <div class="flex items-center justify-between text-xs sm:text-sm text-slate-400">
-              <span>Total Customer / Barang</span>
+          <div class="pt-3 border-t border-borderdark space-y-2.5">
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span>Total Rekap</span>
               <span id="total-items" class="font-semibold text-slate-200">0 Cust • 0 pcs</span>
             </div>
             <div class="flex items-center justify-between">
-              <span class="font-semibold text-slate-300">Total Pembayaran</span>
-              <span id="total-price" class="text-2xl font-extrabold text-indigo-400">Rp 0</span>
+              <span class="text-xs sm:text-sm font-semibold text-slate-300">Total Pembayaran</span>
+              <span id="total-price" class="text-xl sm:text-2xl font-extrabold text-indigo-400">Rp 0</span>
             </div>
 
-            <button id="checkout-btn" onclick="processCheckout()" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-white shadow-lg shadow-indigo-600/20 transition">
-              Simpan Transaksi ke Database
+            <button id="checkout-btn" onclick="processCheckout()" class="w-full py-3 sm:py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-bold text-white shadow-lg shadow-indigo-600/20 transition">
+              Simpan Transaksi
             </button>
           </div>
         </div>
@@ -316,17 +313,41 @@
   </main>
 
   <!-- ========================================================== -->
+  <!-- NAVIGASI BAWAH KHUSUS MOBILE (SWITCH KATALOG <-> KERANJANG) -->
+  <!-- ========================================================== -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-cardbg/95 backdrop-blur-md border-t border-borderdark px-3 py-2 shadow-2xl">
+    <div class="grid grid-cols-2 gap-2 max-w-md mx-auto">
+      <button type="button" id="mobile-nav-catalog" onclick="switchMobileView('catalog')"
+        class="py-2.5 px-3 rounded-xl bg-indigo-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+        </svg>
+        <span>Katalog</span>
+      </button>
+
+      <button type="button" id="mobile-nav-cart" onclick="switchMobileView('cart')"
+        class="py-2.5 px-3 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 border border-slate-700 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+        <span>Keranjang</span>
+        <span id="mobile-cart-badge" class="px-1.5 py-0.5 rounded-full bg-indigo-500 text-white text-[10px] font-extrabold">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ========================================================== -->
   <!-- MODAL PREVIEW STRUK (KIRIM WHATSAPP & SIMPAN GAMBAR UTUH)  -->
   <!-- ========================================================== -->
-  <div id="receipt-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-cardbg border border-borderdark rounded-3xl w-full max-w-lg flex flex-col max-h-[94vh] shadow-2xl overflow-hidden">
+  <div id="receipt-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5">
+    <div class="bg-cardbg border border-borderdark rounded-2xl sm:rounded-3xl w-full max-w-lg flex flex-col max-h-[94vh] shadow-2xl overflow-hidden">
       
-      <div class="px-5 py-4 bg-slate-900/90 border-b border-borderdark flex items-center justify-between shrink-0">
-        <div class="flex items-center gap-2.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      <div class="px-4 py-3 sm:px-5 sm:py-4 bg-slate-900/90 border-b border-borderdark flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           <div>
-            <h3 class="font-bold text-sm sm:text-base text-white leading-tight">Preview Struk Transaksi</h3>
-            <p class="text-[11px] text-slate-400">Siap dikirim ke WhatsApp atau disimpan sebagai gambar</p>
+            <h3 class="font-bold text-sm text-white leading-tight">Struk Transaksi</h3>
+            <p class="text-[10px] sm:text-[11px] text-slate-400">Siap kirim WhatsApp / simpan gambar</p>
           </div>
         </div>
         <button onclick="closeReceiptModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition">
@@ -334,23 +355,22 @@
         </button>
       </div>
 
-      <div class="p-4 sm:p-6 overflow-y-auto receipt-scroll bg-slate-950/60 flex justify-center items-start flex-1">
-        
-        <div id="receipt-capture-area" class="w-full max-w-[420px] bg-white text-slate-900 rounded-2xl p-6 sm:p-7 shadow-xl border border-slate-200">
+      <div class="p-3 sm:p-6 overflow-y-auto receipt-scroll bg-slate-950/60 flex justify-center items-start flex-1">
+        <div id="receipt-capture-area" class="w-full max-w-[420px] bg-white text-slate-900 rounded-2xl p-5 sm:p-7 shadow-xl border border-slate-200">
           
-          <div class="text-center border-b-2 border-dashed border-slate-300 pb-4">
-            <div class="w-16 h-16 mx-auto mb-2.5 rounded-full overflow-hidden border-2 border-[#E6C8B0] shadow-sm bg-[#F5EFEA] flex items-center justify-center">
+          <div class="text-center border-b-2 border-dashed border-slate-300 pb-3.5">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 mx-auto mb-2 rounded-full overflow-hidden border-2 border-[#E6C8B0] shadow-sm bg-[#F5EFEA] flex items-center justify-center">
               <img src="logo-craftkita.jpg" alt="craftkita.id" class="w-full h-full object-cover scale-110"
                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
               <span class="hidden w-full h-full items-center justify-center bg-[#E6C8B0] text-[#5C3A21] font-extrabold text-sm">CK</span>
             </div>
-            <h4 class="font-extrabold text-base tracking-tight text-slate-900 leading-snug">
+            <h4 class="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 leading-snug">
               DAFTAR TRANSAKSI - CRAFTKITA POS APP v1.0
             </h4>
             <p class="text-[11px] font-semibold text-slate-500 mt-0.5 tracking-wide">craftkita.id • Everything You Need</p>
           </div>
 
-          <div class="py-3.5 border-b border-dashed border-slate-300 text-xs space-y-2">
+          <div class="py-3 border-b border-dashed border-slate-300 text-xs space-y-1.5">
             <div class="flex justify-between items-center gap-2">
               <span class="text-slate-500 font-medium shrink-0">ID Transaksi</span>
               <span id="receipt-trx-id" class="font-extrabold text-slate-900 bg-slate-100 px-2 py-0.5 rounded text-right">CRFTKT-SHP-000000</span>
@@ -365,38 +385,32 @@
             </div>
           </div>
 
-          <div id="receipt-items-list" class="py-4 border-b-2 border-dashed border-slate-300 space-y-3 text-xs"></div>
+          <div id="receipt-items-list" class="py-3.5 border-b-2 border-dashed border-slate-300 space-y-2.5 text-xs"></div>
 
-          <div class="pt-4 space-y-2">
+          <div class="pt-3.5 space-y-1.5">
             <div class="flex justify-between text-xs text-slate-600 font-medium">
               <span>Total Barang</span>
               <span id="receipt-total-qty" class="font-bold text-slate-800">0 pcs</span>
             </div>
             <div class="flex justify-between items-center pt-1.5 border-t border-slate-100">
-              <span class="font-extrabold text-sm text-slate-900 tracking-tight">TOTAL PEMBAYARAN</span>
-              <span id="receipt-total-price" class="font-extrabold text-xl text-indigo-700">Rp 0</span>
+              <span class="font-extrabold text-xs sm:text-sm text-slate-900 tracking-tight">TOTAL PEMBAYARAN</span>
+              <span id="receipt-total-price" class="font-extrabold text-lg sm:text-xl text-indigo-700">Rp 0</span>
             </div>
           </div>
 
-          <div class="mt-5 pt-3.5 border-t border-dashed border-slate-300 text-center">
-            <p class="text-[12px] font-bold text-slate-800">Terimakasih 😊 mohon cek kembali total order</p>
+          <div class="mt-4 pt-3 border-t border-dashed border-slate-300 text-center">
+            <p class="text-[11px] sm:text-[12px] font-bold text-slate-800">Terimakasih 😊 mohon cek kembali total order</p>
           </div>
         </div>
       </div>
 
-      <div class="px-5 py-4 bg-slate-900/90 border-t border-borderdark grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0">
-        <button onclick="sendReceiptToWhatsApp()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/40 transition">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
-          </svg>
-          <span>Kirim ke WhatsApp</span>
+      <div class="px-4 py-3 sm:px-5 sm:py-4 bg-slate-900/90 border-t border-borderdark grid grid-cols-2 gap-2 shrink-0">
+        <button onclick="sendReceiptToWhatsApp()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow transition">
+          <span>Kirim WA</span>
         </button>
 
-        <button id="btn-save-image" onclick="downloadReceiptAsImage()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-950/40 transition">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          <span>Simpan Struk (Gambar)</span>
+        <button id="btn-save-image" onclick="downloadReceiptAsImage()" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow transition">
+          <span>Simpan Gambar</span>
         </button>
       </div>
     </div>
@@ -404,8 +418,8 @@
 
   <!-- Modal Tambah/Edit Produk (Khusus Admin) -->
   <div id="product-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-cardbg border border-borderdark rounded-2xl w-full max-w-md p-6 space-y-4">
-      <h3 id="modal-title" class="font-bold text-lg">Tambah Produk Baru</h3>
+    <div class="bg-cardbg border border-borderdark rounded-2xl w-full max-w-md p-5 space-y-3.5">
+      <h3 id="modal-title" class="font-bold text-base sm:text-lg">Tambah Produk Baru</h3>
       <input type="hidden" id="edit-product-id">
       <div>
         <label class="block text-xs font-medium text-slate-400 mb-1">Nama Produk</label>
@@ -420,63 +434,63 @@
         <input type="text" id="prod-category" class="w-full px-3.5 py-2.5 rounded-xl bg-darkbg border border-borderdark text-sm focus:outline-none focus:border-indigo-500" placeholder="Contoh: Pakaian">
       </div>
       <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeProductModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium">Batal</button>
-        <button onclick="saveProduct()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold">Simpan</button>
+        <button onclick="closeProductModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-medium">Batal</button>
+        <button onclick="saveProduct()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-semibold">Simpan</button>
       </div>
     </div>
   </div>
 
   <!-- Modal Mutasi Transaksi Detail & Export Excel -->
-  <div id="history-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-cardbg border border-borderdark rounded-2xl w-full max-w-4xl p-5 sm:p-6 flex flex-col max-h-[90vh]">
+  <div id="history-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-cardbg border border-borderdark rounded-2xl w-full max-w-4xl p-4 sm:p-6 flex flex-col max-h-[92vh]">
       
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-borderdark">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-borderdark">
         <div>
-          <h3 class="font-bold text-lg sm:text-xl">Mutasi Transaksi & Export Excel</h3>
-          <p class="text-xs text-slate-400">Rincian transaksi masuk berdasarkan periode terpilih</p>
+          <h3 class="font-bold text-base sm:text-xl">Mutasi Transaksi</h3>
+          <p class="text-[11px] sm:text-xs text-slate-400">Rincian transaksi masuk sesuai filter</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="modal-reset-all-btn" onclick="resetAllTransactionsWithPin()" class="hidden px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs sm:text-sm font-bold text-white shadow-lg shadow-rose-950/40 transition">
-            Reset Semua Transaksi
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="modal-reset-all-btn" onclick="resetAllTransactionsWithPin()" class="hidden px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white transition">
+            Reset DB
           </button>
-          <button onclick="exportToExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition">
-            Download Excel (.XLSX)
+          <button onclick="exportToExcel()" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">
+            Excel
           </button>
-          <button onclick="closeHistoryModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-semibold">Tutup</button>
+          <button onclick="closeHistoryModal()" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Tutup</button>
         </div>
       </div>
 
-      <div class="my-4 p-3.5 rounded-xl bg-darkbg border border-borderdark flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="setFilterMode('daily')" id="btn-filter-daily" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">Harian</button>
-          <button onclick="setFilterMode('monthly')" id="btn-filter-monthly" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Bulanan</button>
-          <button onclick="setFilterMode('yearly')" id="btn-filter-yearly" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Tahunan</button>
-          <button onclick="setFilterMode('all')" id="btn-filter-all" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Semua</button>
+      <div class="my-3 p-2.5 sm:p-3.5 rounded-xl bg-darkbg border border-borderdark flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button onclick="setFilterMode('daily')" id="btn-filter-daily" class="filter-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">Harian</button>
+          <button onclick="setFilterMode('monthly')" id="btn-filter-monthly" class="filter-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 transition">Bulanan</button>
+          <button onclick="setFilterMode('yearly')" id="btn-filter-yearly" class="filter-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 transition">Tahunan</button>
+          <button onclick="setFilterMode('all')" id="btn-filter-all" class="filter-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 transition">Semua</button>
         </div>
 
         <div class="flex items-center gap-2">
-          <input type="date" id="input-daily" onchange="syncAndApplyFilter('daily', this.value)" class="px-3 py-1.5 rounded-lg bg-cardbg border border-borderdark text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
-          <input type="month" id="input-monthly" onchange="syncAndApplyFilter('monthly', this.value)" class="hidden px-3 py-1.5 rounded-lg bg-cardbg border border-borderdark text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
-          <select id="input-yearly" onchange="syncAndApplyFilter('yearly', this.value)" class="hidden px-3 py-1.5 rounded-lg bg-cardbg border border-borderdark text-xs font-semibold text-white focus:outline-none focus:border-indigo-500"></select>
+          <input type="date" id="input-daily" onchange="syncAndApplyFilter('daily', this.value)" class="px-2.5 py-1 rounded-lg bg-cardbg border border-borderdark text-xs font-semibold text-white focus:outline-none">
+          <input type="month" id="input-monthly" onchange="syncAndApplyFilter('monthly', this.value)" class="hidden px-2.5 py-1 rounded-lg bg-cardbg border border-borderdark text-xs font-semibold text-white focus:outline-none">
+          <select id="input-yearly" onchange="syncAndApplyFilter('yearly', this.value)" class="hidden px-2.5 py-1 rounded-lg bg-cardbg border border-borderdark text-xs font-semibold text-white focus:outline-none"></select>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-        <div class="p-3.5 rounded-xl bg-darkbg border border-borderdark">
-          <p class="text-xs text-slate-400">Total Penghasilan</p>
-          <p id="report-revenue" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-1">Rp 0</p>
+      <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-3">
+        <div class="p-2.5 sm:p-3.5 rounded-xl bg-darkbg border border-borderdark">
+          <p class="text-[10px] sm:text-xs text-slate-400">Penghasilan</p>
+          <p id="report-revenue" class="text-sm sm:text-2xl font-extrabold text-emerald-400 mt-0.5 truncate">Rp 0</p>
         </div>
-        <div class="p-3.5 rounded-xl bg-darkbg border border-borderdark">
-          <p class="text-xs text-slate-400">Jumlah Rekap</p>
-          <p id="report-trx-count" class="text-xl sm:text-2xl font-extrabold text-indigo-400 mt-1">0 Transaksi</p>
+        <div class="p-2.5 sm:p-3.5 rounded-xl bg-darkbg border border-borderdark">
+          <p class="text-[10px] sm:text-xs text-slate-400">Rekap</p>
+          <p id="report-trx-count" class="text-sm sm:text-2xl font-extrabold text-indigo-400 mt-0.5 truncate">0 Trx</p>
         </div>
-        <div class="p-3.5 rounded-xl bg-darkbg border border-borderdark">
-          <p class="text-xs text-slate-400">Total Produk Terjual</p>
-          <p id="report-items-sold" class="text-xl sm:text-2xl font-extrabold text-amber-400 mt-1">0 pcs</p>
+        <div class="p-2.5 sm:p-3.5 rounded-xl bg-darkbg border border-borderdark">
+          <p class="text-[10px] sm:text-xs text-slate-400">Terjual</p>
+          <p id="report-items-sold" class="text-sm sm:text-2xl font-extrabold text-amber-400 mt-0.5 truncate">0 pcs</p>
         </div>
       </div>
 
-      <div id="history-list" class="overflow-y-auto space-y-2.5 pr-1 flex-1">
+      <div id="history-list" class="overflow-y-auto space-y-2 pr-0.5 flex-1">
         <p class="text-sm text-slate-400 text-center py-6">Memuat riwayat...</p>
       </div>
     </div>
@@ -504,10 +518,62 @@
     let selectedMarketplace = 'Shopee';
     let isAdmin = false;
     let activeReceiptData = null;
+    let isMobileStatsExpanded = false;
     
     let isNominalHidden = localStorage.getItem('pos_hide_nominal') === 'true';
 
     const formatRupiah = (num) => 'Rp ' + Number(num).toLocaleString('id-ID');
+
+    // ========================================================
+    // NAVIGASI & RINGKASAN KHUSUS MOBILE
+    // ========================================================
+    function switchMobileView(view) {
+      const catSec = document.getElementById('section-catalog');
+      const cartSec = document.getElementById('section-cart');
+      const navCat = document.getElementById('mobile-nav-catalog');
+      const navCart = document.getElementById('mobile-nav-cart');
+
+      if (view === 'catalog') {
+        catSec.classList.remove('hidden');
+        cartSec.classList.add('hidden');
+        cartSec.classList.remove('flex');
+
+        navCat.className = 'py-2.5 px-3 rounded-xl bg-indigo-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition';
+        navCart.className = 'py-2.5 px-3 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 border border-slate-700 transition';
+      } else {
+        catSec.classList.add('hidden');
+        cartSec.classList.remove('hidden');
+        cartSec.classList.add('flex');
+
+        navCart.className = 'py-2.5 px-3 rounded-xl bg-indigo-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition';
+        navCat.className = 'py-2.5 px-3 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 border border-slate-700 transition';
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleMobileStats() {
+      isMobileStatsExpanded = !isMobileStatsExpanded;
+      const channelsEl = document.getElementById('mobile-collapsible-channels');
+      const filtersEl = document.getElementById('mobile-collapsible-filters');
+      const chevron = document.getElementById('mobile-stats-chevron');
+      const label = document.getElementById('mobile-stats-toggle-text');
+
+      if (isMobileStatsExpanded) {
+        channelsEl.classList.remove('hidden');
+        channelsEl.classList.add('grid');
+        filtersEl.classList.remove('hidden');
+        filtersEl.classList.add('flex');
+        chevron.classList.add('rotate-180');
+        label.textContent = 'Tutup Rincian';
+      } else {
+        channelsEl.classList.add('hidden');
+        channelsEl.classList.remove('grid');
+        filtersEl.classList.add('hidden');
+        filtersEl.classList.remove('flex');
+        chevron.classList.remove('rotate-180');
+        label.textContent = 'Rincian & Filter';
+      }
+    }
 
     function getChannelPrefix(channel) {
       if (channel === 'TikTok Shop') return 'CRFTKT-TT-';
@@ -532,24 +598,24 @@
       const btnOffline = document.getElementById('mp-btn-offline');
       const cartBadge = document.getElementById('cart-mp-badge');
 
-      const inactiveClass = 'px-3 py-2 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-800';
+      const inactiveClass = 'py-2 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold border transition flex items-center justify-center gap-1 bg-slate-800/80 text-slate-300 border-slate-700';
 
       btnShopee.className = inactiveClass;
       btnTiktok.className = inactiveClass;
       btnOffline.className = inactiveClass;
 
       if (mp === 'Shopee') {
-        btnShopee.className = 'px-3 py-2 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-950/40';
+        btnShopee.className = 'py-2 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold border transition flex items-center justify-center gap-1 bg-orange-600 text-white border-orange-500 shadow';
         cartBadge.textContent = 'Shopee';
-        cartBadge.className = 'px-2.5 py-0.5 rounded-lg bg-orange-600/20 text-orange-400 border border-orange-500/30 text-[11px] font-bold';
+        cartBadge.className = 'px-2 py-0.5 rounded-md bg-orange-600/20 text-orange-400 border border-orange-500/30 text-[10px] sm:text-[11px] font-bold shrink-0';
       } else if (mp === 'TikTok Shop') {
-        btnTiktok.className = 'px-3 py-2 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 bg-cyan-600 text-white border-cyan-500 shadow-lg shadow-cyan-950/40';
+        btnTiktok.className = 'py-2 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold border transition flex items-center justify-center gap-1 bg-cyan-600 text-white border-cyan-500 shadow';
         cartBadge.textContent = 'TikTok Shop';
-        cartBadge.className = 'px-2.5 py-0.5 rounded-lg bg-cyan-600/20 text-cyan-400 border border-cyan-500/30 text-[11px] font-bold';
+        cartBadge.className = 'px-2 py-0.5 rounded-md bg-cyan-600/20 text-cyan-400 border border-cyan-500/30 text-[10px] sm:text-[11px] font-bold shrink-0';
       } else {
-        btnOffline.className = 'px-3 py-2 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-1.5 bg-purple-600 text-white border-purple-500 shadow-lg shadow-purple-950/40';
-        cartBadge.textContent = 'Customer Offline';
-        cartBadge.className = 'px-2.5 py-0.5 rounded-lg bg-purple-600/20 text-purple-300 border border-purple-500/30 text-[11px] font-bold';
+        btnOffline.className = 'py-2 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold border transition flex items-center justify-center gap-1 bg-purple-600 text-white border-purple-500 shadow';
+        cartBadge.textContent = 'Offline';
+        cartBadge.className = 'px-2 py-0.5 rounded-md bg-purple-600/20 text-purple-300 border border-purple-500/30 text-[10px] sm:text-[11px] font-bold shrink-0';
       }
     }
 
@@ -583,15 +649,15 @@
         products = prodRes.data || [];
         allTransactions = trxRes.data || [];
 
-        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Terhubung ke Supabase`;
-        statusEl.className = 'text-xs text-emerald-400 flex items-center gap-1.5 mt-0.5';
+        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span> Terhubung ke Supabase`;
+        statusEl.className = 'text-[11px] sm:text-xs text-emerald-400 flex items-center gap-1.5 mt-0.5 truncate';
         
         renderProducts();
         applyFilter();
       } catch (err) {
         console.error(err);
-        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> Gagal terhubung (Cek URL/Key Supabase)`;
-        statusEl.className = 'text-xs text-rose-400 flex items-center gap-1.5 mt-0.5';
+        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span> Gagal terhubung`;
+        statusEl.className = 'text-[11px] sm:text-xs text-rose-400 flex items-center gap-1.5 mt-0.5 truncate';
       }
     }
 
@@ -645,24 +711,26 @@
       const filtered = products.filter(p => p.name.toLowerCase().includes(keyword));
 
       if (filtered.length === 0) {
-        grid.innerHTML = `<p class="col-span-full text-sm text-slate-400 text-center py-8">Produk tidak ditemukan.</p>`;
+        grid.innerHTML = `<p class="col-span-full text-xs sm:text-sm text-slate-400 text-center py-8">Produk tidak ditemukan.</p>`;
         return;
       }
 
       grid.innerHTML = filtered.map(prod => `
-        <div class="p-3.5 rounded-xl bg-darkbg border border-borderdark hover:border-indigo-500/50 transition flex flex-col justify-between gap-3">
+        <div class="p-3 rounded-xl bg-darkbg border border-borderdark hover:border-indigo-500/50 transition flex flex-col justify-between gap-2.5">
           <div>
-            <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${prod.category || 'Umum'}</span>
-            <h3 class="font-semibold text-sm mt-1.5 line-clamp-2">${prod.name}</h3>
-            <p class="text-indigo-400 font-bold text-sm mt-1">${formatRupiah(prod.price)}</p>
+            <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">${prod.category || 'Umum'}</span>
+            <h3 class="font-semibold text-xs sm:text-sm mt-1 line-clamp-2 leading-snug text-slate-100">${prod.name}</h3>
+            <p class="text-indigo-400 font-extrabold text-xs sm:text-sm mt-1">${formatRupiah(prod.price)}</p>
           </div>
-          <div class="flex items-center gap-2 pt-1">
-            <button onclick="addToCart(${prod.id})" class="flex-1 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white text-xs font-semibold transition">
+          <div class="space-y-1.5 pt-0.5">
+            <button onclick="addToCart(${prod.id}, this)" class="w-full py-2 rounded-lg bg-indigo-600/20 hover:bg-indigo-600 active:scale-95 text-indigo-300 hover:text-white text-xs font-bold transition">
               + Tambah
             </button>
             ${isAdmin ? `
-              <button onclick="openProductModal(${prod.id})" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-white text-xs font-medium">Edit</button>
-              <button onclick="deleteProduct(${prod.id})" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white text-xs font-medium">Hapus</button>
+              <div class="grid grid-cols-2 gap-1">
+                <button onclick="openProductModal(${prod.id})" class="py-1 rounded-md bg-amber-500/20 text-amber-300 text-[11px] font-semibold">Edit</button>
+                <button onclick="deleteProduct(${prod.id})" class="py-1 rounded-md bg-rose-500/20 text-rose-300 text-[11px] font-semibold">Hapus</button>
+              </div>
             ` : ''}
           </div>
         </div>
@@ -697,7 +765,7 @@
       renderCart();
     }
 
-    function addToCart(productId) {
+    function addToCart(productId, btnEl = null) {
       const product = products.find(p => p.id === productId);
       if (!product) return;
 
@@ -720,6 +788,17 @@
           note: ''
         });
       }
+
+      if (btnEl) {
+        const orig = btnEl.textContent;
+        btnEl.textContent = '✓ Masuk';
+        btnEl.classList.add('bg-emerald-600', 'text-white');
+        setTimeout(() => {
+          btnEl.textContent = orig;
+          btnEl.classList.remove('bg-emerald-600', 'text-white');
+        }, 450);
+      }
+
       renderCart();
     }
 
@@ -789,6 +868,7 @@
       const totalItemsEl = document.getElementById('total-items');
       const totalPriceEl = document.getElementById('total-price');
       const checkoutBtn = document.getElementById('checkout-btn');
+      const mobileCartBadge = document.getElementById('mobile-cart-badge');
 
       tabsContainer.innerHTML = cartGroups.map((group, index) => {
         const custLabel = `Cust ${index + 1}`;
@@ -800,13 +880,13 @@
 
         return `
           <button type="button" onclick="setActiveSlot(${group.slotId})"
-            class="px-3 py-1.5 rounded-lg text-xs font-extrabold border transition flex items-center gap-1.5 ${
+            class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-extrabold border transition flex items-center gap-1.5 ${
               isActive
-                ? 'bg-indigo-600 text-white border-indigo-400 shadow-md shadow-indigo-950/50'
-                : 'bg-cardbg text-slate-300 border-borderdark hover:border-slate-600'
+                ? 'bg-indigo-600 text-white border-indigo-400 shadow'
+                : 'bg-cardbg text-slate-300 border-borderdark'
             }">
             <span>${custLabel}</span>
-            <span class="px-1.5 py-0.2 rounded text-[10px] ${isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400'}">
+            <span class="px-1.5 rounded text-[10px] ${isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400'}">
               ${itemCount}
             </span>
           </button>
@@ -827,8 +907,8 @@
         }
 
         const itemsHtml = group.items.length === 0
-          ? `<p class="text-xs text-slate-500 text-center py-4 border border-dashed border-slate-800 rounded-xl">
-              Klik produk di katalog untuk menambah pesanan <strong class="text-slate-400">${custLabel}</strong>.
+          ? `<p class="text-[11px] text-slate-500 text-center py-3 border border-dashed border-slate-800 rounded-xl">
+              Belum ada barang untuk <strong class="text-slate-400">${custLabel}</strong>.
              </p>`
           : group.items.map(item => {
               const sub = item.price * item.qty;
@@ -839,24 +919,24 @@
                 <div class="p-2.5 rounded-xl bg-cardbg border border-borderdark/90 space-y-2">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0 flex-1">
-                      <p class="text-xs sm:text-sm font-bold text-white truncate">${item.name}</p>
-                      <p class="text-[11px] text-slate-400">
-                        ${formatRupiah(item.price)} x ${item.qty} = <span class="text-indigo-400 font-bold">${formatRupiah(sub)}</span>
+                      <p class="text-xs sm:text-sm font-bold text-white leading-snug">${item.name}</p>
+                      <p class="text-[11px] text-slate-400 mt-0.5">
+                        ${formatRupiah(item.price)} × ${item.qty} = <span class="text-indigo-400 font-bold">${formatRupiah(sub)}</span>
                       </p>
                     </div>
 
                     <div class="flex items-center gap-1 shrink-0">
-                      <button onclick="updateQty(${group.slotId}, ${item.rowId}, -1)" class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 font-bold text-xs">-</button>
+                      <button onclick="updateQty(${group.slotId}, ${item.rowId}, -1)" class="w-7 h-7 rounded-lg bg-slate-800 active:bg-slate-700 font-bold text-xs">-</button>
                       <input type="number" min="1" value="${item.qty}" onchange="setQtyDirect(${group.slotId}, ${item.rowId}, this.value)"
-                        class="w-9 h-6 text-center rounded-md bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-indigo-500">
-                      <button onclick="updateQty(${group.slotId}, ${item.rowId}, 1)" class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 font-bold text-xs">+</button>
-                      <button onclick="removeCartRow(${group.slotId}, ${item.rowId})" title="Hapus produk ini" class="ml-1 w-6 h-6 rounded-md bg-rose-500/15 hover:bg-rose-500 text-rose-400 hover:text-white text-[11px] font-bold transition">✕</button>
+                        class="w-9 h-7 text-center rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none">
+                      <button onclick="updateQty(${group.slotId}, ${item.rowId}, 1)" class="w-7 h-7 rounded-lg bg-slate-800 active:bg-slate-700 font-bold text-xs">+</button>
+                      <button onclick="removeCartRow(${group.slotId}, ${item.rowId})" title="Hapus" class="ml-0.5 w-7 h-7 rounded-lg bg-rose-500/15 text-rose-400 text-xs font-bold">✕</button>
                     </div>
                   </div>
 
                   <input type="text" value="${escapeHtmlAttr(item.note)}" 
                     oninput="updateItemNote(${group.slotId}, ${item.rowId}, this.value)"
-                    placeholder="Catatan produk ini (Default: ---TIDAK ADA CATATAN---)"
+                    placeholder="Catatan (Default: ---TIDAK ADA CATATAN---)"
                     class="w-full px-2.5 py-1.5 rounded-lg bg-darkbg border border-borderdark text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
                 </div>
               `;
@@ -864,24 +944,24 @@
 
         return `
           <div onclick="if(activeSlotId !== ${group.slotId}) setActiveSlot(${group.slotId})"
-            class="p-3.5 rounded-2xl bg-darkbg border transition cursor-pointer space-y-2.5 ${
+            class="p-3 rounded-2xl bg-darkbg border transition cursor-pointer space-y-2 ${
               isActive
                 ? 'border-indigo-500/70 ring-1 ring-indigo-500/30'
-                : 'border-borderdark hover:border-slate-700'
+                : 'border-borderdark'
             }">
-            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
-              <div class="flex items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${
+            <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-800">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold ${
                   isActive ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-indigo-300'
                 }">
                   ${custLabel}
                 </span>
-                ${isActive ? `<span class="text-[10px] font-bold text-emerald-400">● Sedang dipilih</span>` : `<span class="text-[10px] text-slate-500">Klik untuk pilih</span>`}
+                ${isActive ? `<span class="text-[10px] font-bold text-emerald-400">● Aktif</span>` : ''}
               </div>
-              <div class="flex items-center gap-2.5">
+              <div class="flex items-center gap-2">
                 <span class="text-xs font-bold text-slate-300">${formatRupiah(custSubtotal)}</span>
                 <button type="button" onclick="event.stopPropagation(); removeCustomerSlot(${group.slotId})" 
-                  title="Hapus ${custLabel}" class="text-[11px] text-rose-400 hover:text-rose-300 font-semibold">
+                  class="text-[11px] text-rose-400 font-semibold">
                   Hapus
                 </button>
               </div>
@@ -897,6 +977,9 @@
       checkoutBtn.disabled = totalQty === 0;
       totalItemsEl.textContent = `${filledCustCount} Cust • ${totalQty} pcs`;
       totalPriceEl.textContent = formatRupiah(totalAmount);
+      if (mobileCartBadge) {
+        mobileCartBadge.textContent = totalQty;
+      }
     }
 
     // ========================================================
@@ -965,7 +1048,7 @@
         alert('Gagal menyimpan transaksi: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Simpan Transaksi ke Database';
+        btn.textContent = 'Simpan Transaksi';
       }
     }
 
@@ -1014,8 +1097,8 @@
 
       const itemsHtml = grouped.map(group => {
         const rowsHtml = group.items.map((item, iIdx) => `
-          <div class="pl-3 border-l-2 border-indigo-300 space-y-1">
-            <div class="flex justify-between items-start gap-3">
+          <div class="pl-2.5 border-l-2 border-indigo-300 space-y-1">
+            <div class="flex justify-between items-start gap-2">
               <div class="flex-1 min-w-0">
                 <p class="font-bold text-slate-900 leading-snug">${iIdx + 1}. ${item.name}</p>
                 <p class="text-[11px] text-slate-500 mt-0.5">${item.qty} x ${formatRupiah(item.price)}</p>
@@ -1029,14 +1112,14 @@
         `).join('');
 
         return `
-          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2.5">
+          <div class="bg-slate-50 rounded-xl p-2.5 sm:p-3 border border-slate-200 space-y-2">
             <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
-              <span class="px-2.5 py-0.5 rounded-md bg-indigo-600 text-white font-extrabold text-[11px] uppercase tracking-wide">
+              <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white font-extrabold text-[10px] sm:text-[11px] uppercase tracking-wide">
                 ${group.customer}
               </span>
               <span class="text-[11px] font-bold text-slate-700">Subtotal: ${formatRupiah(group.subtotalCust)}</span>
             </div>
-            <div class="space-y-2.5">
+            <div class="space-y-2">
               ${rowsHtml}
             </div>
           </div>
@@ -1095,7 +1178,7 @@
       const displayCode = getDisplayTrxCode(activeReceiptData);
 
       btn.disabled = true;
-      btn.innerHTML = `<span>Memproses Gambar...</span>`;
+      btn.innerHTML = `<span>Memproses...</span>`;
 
       const exportWrapper = document.createElement('div');
       exportWrapper.style.position = 'fixed';
@@ -1152,7 +1235,7 @@
     // MODE ADMIN (CRUD PRODUK, HAPUS TRANSAKSI & RESET DB)
     // ========================================================
     function updateAdminControlsVisibility() {
-      document.getElementById('admin-btn').textContent = isAdmin ? 'Keluar Admin' : 'Login Admin';
+      document.getElementById('admin-btn').textContent = isAdmin ? 'Keluar' : 'Login Admin';
       document.getElementById('admin-badge').classList.toggle('hidden', !isAdmin);
       document.getElementById('add-product-btn').classList.toggle('hidden', !isAdmin);
       document.getElementById('dash-reset-all-btn').classList.toggle('hidden', !isAdmin);
@@ -1202,14 +1285,14 @@
         return;
       }
 
-      const pin = prompt('PERINGATAN RESET DATABASE!\nMasukkan PIN Tambahan / Keamanan untuk menghapus SEMUA transaksi:');
+      const pin = prompt('PERINGATAN RESET DATABASE!\nMasukkan PIN Keamanan untuk menghapus SEMUA transaksi:');
       if (pin === null) return;
       if (pin !== RESET_DB_PIN) {
         alert('PIN tambahan salah! Reset database dibatalkan.');
         return;
       }
 
-      const secondConfirm = confirm('Konfirmasi terakhir: Seluruh riwayat transaksi di database akan dihapus permanen dan tidak bisa dikembalikan. Lanjutkan?');
+      const secondConfirm = confirm('Konfirmasi terakhir: Seluruh riwayat transaksi di database akan dihapus permanen. Lanjutkan?');
       if (!secondConfirm) return;
 
       try {
@@ -1219,7 +1302,7 @@
         allTransactions = [];
         filteredTransactions = [];
         applyFilter();
-        alert('Seluruh transaksi berhasil dihapus. Database transaksi telah di-reset.');
+        alert('Seluruh transaksi berhasil dihapus.');
       } catch (err) {
         alert('Gagal me-reset database transaksi: ' + err.message);
       }
@@ -1315,14 +1398,14 @@
       currentFilterMode = mode;
 
       document.querySelectorAll('.dash-tab').forEach(btn => {
-        btn.className = 'dash-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-white hover:bg-white/20 transition';
+        btn.className = 'dash-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-white/10 text-white hover:bg-white/20 transition';
       });
-      document.getElementById(`dash-filter-${mode}`).className = 'dash-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-indigo-900 shadow transition';
+      document.getElementById(`dash-filter-${mode}`).className = 'dash-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-indigo-900 shadow transition';
 
       document.querySelectorAll('.filter-tab').forEach(btn => {
-        btn.className = 'filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+        btn.className = 'filter-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 transition';
       });
-      document.getElementById(`btn-filter-${mode}`).className = 'filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition';
+      document.getElementById(`btn-filter-${mode}`).className = 'filter-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white transition';
 
       ['dash-input-daily', 'input-daily'].forEach(id => document.getElementById(id).classList.toggle('hidden', mode !== 'daily'));
       ['dash-input-monthly', 'input-monthly'].forEach(id => document.getElementById(id).classList.toggle('hidden', mode !== 'monthly'));
@@ -1349,9 +1432,9 @@
       const selectedYearly = document.getElementById('dash-input-yearly').value;
 
       const badgeEl = document.getElementById('mbanking-period-badge');
-      if (currentFilterMode === 'daily') badgeEl.textContent = `Tanggal: ${selectedDaily}`;
-      else if (currentFilterMode === 'monthly') badgeEl.textContent = `Bulan: ${selectedMonthly}`;
-      else if (currentFilterMode === 'yearly') badgeEl.textContent = `Tahun: ${selectedYearly}`;
+      if (currentFilterMode === 'daily') badgeEl.textContent = selectedDaily;
+      else if (currentFilterMode === 'monthly') badgeEl.textContent = selectedMonthly;
+      else if (currentFilterMode === 'yearly') badgeEl.textContent = `Tahun ${selectedYearly}`;
       else badgeEl.textContent = 'Semua Periode';
 
       filteredTransactions = allTransactions.filter(trx => {
@@ -1421,17 +1504,17 @@
       document.getElementById('mbanking-offline-count').textContent = `${offlineCount} Trx`;
 
       document.getElementById('report-revenue').textContent = formattedRev;
-      document.getElementById('report-trx-count').textContent = `${filteredTransactions.length} Transaksi`;
+      document.getElementById('report-trx-count').textContent = `${filteredTransactions.length} Trx`;
       document.getElementById('report-items-sold').textContent = `${totalItemsSold} pcs`;
 
       if (filteredTransactions.length === 0) {
-        list.innerHTML = `<p class="text-sm text-slate-400 text-center py-8 bg-darkbg rounded-xl border border-borderdark">Tidak ada transaksi pada periode yang dipilih.</p>`;
+        list.innerHTML = `<p class="text-xs sm:text-sm text-slate-400 text-center py-8 bg-darkbg rounded-xl border border-borderdark">Tidak ada transaksi pada periode ini.</p>`;
         return;
       }
 
       list.innerHTML = filteredTransactions.map(trx => {
         const date = new Date(trx.created_at).toLocaleString('id-ID', {
-          day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+          day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
         });
         const itemsSummary = trx.items.map((i, idx) => {
           const cust = i.customer || `Cust ${idx + 1}`;
@@ -1443,25 +1526,27 @@
         const mpBadgeClass = getChannelBadgeClass(mpName);
 
         return `
-          <div class="p-3.5 rounded-xl bg-darkbg border border-borderdark flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="p-3 rounded-xl bg-darkbg border border-borderdark flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div class="space-y-1">
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-xs font-extrabold text-slate-200">${displayCode}</span>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${mpBadgeClass}">${mpName}</span>
-                <span class="text-xs text-slate-400">• Waktu Rekap: ${date}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${mpBadgeClass}">${mpName}</span>
+                <span class="text-[11px] text-slate-400">• ${date}</span>
               </div>
-              <p class="text-sm font-medium text-slate-100">${itemsSummary}</p>
+              <p class="text-xs sm:text-sm font-medium text-slate-100 leading-snug">${itemsSummary}</p>
             </div>
-            <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-              <span class="font-bold text-emerald-400 mr-1">${trxAmountDisplay}</span>
-              <button onclick="openReceiptById(${trx.id})" class="px-2.5 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white text-xs font-bold transition">
-                Struk / WA
-              </button>
-              ${isAdmin ? `
-                <button onclick="deleteTransaction(${trx.id}, '${escapeHtmlAttr(displayCode)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-bold transition">
-                  Hapus
+            <div class="flex items-center justify-between sm:justify-end gap-2 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-slate-800/80 shrink-0">
+              <span class="font-bold text-sm text-emerald-400">${trxAmountDisplay}</span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openReceiptById(${trx.id})" class="px-2.5 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white text-xs font-bold transition">
+                  Struk / WA
                 </button>
-              ` : ''}
+                ${isAdmin ? `
+                  <button onclick="deleteTransaction(${trx.id}, '${escapeHtmlAttr(displayCode)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-bold transition">
+                    Hapus
+                  </button>
+                ` : ''}
+              </div>
             </div>
           </div>
         `;
