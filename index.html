@@ -672,7 +672,7 @@
     function createDemoMaterials() {
       return [
         { id: 'M-001', name: 'Plastik Klip 7x10', category: 'Packing', unit: 'pack', stock: 12, minStock: 5, price: 0, note: 'Rak Packing Atas' },
-        { id: 'M-002', name: 'Polymailer Hitam', category: 'Packing', unit: 'pack', stock: 4, minStock: 5, price: 0, note: 'Ukuran 20x30cm' },
+        { id: 'M-002', name: 'Polymailer Hitam', category: 'Packing', unit: 'pcs', stock: 400, minStock: 50, price: 9900, packQty: 100, note: '1 pack isi 100 pcs (Rp99/pcs)' },
         { id: 'M-003', name: 'Bubble Wrap', category: 'Packing', unit: 'roll', stock: 2, minStock: 2, price: 0, note: 'Lebar 1.25m' },
         { id: 'M-004', name: 'Lakban Bening', category: 'Packing', unit: 'roll', stock: 6, minStock: 3, price: 0, note: 'Laci Meja Packing' },
         { id: 'M-005', name: 'Thank You Card', category: 'Packing', unit: 'pcs', stock: 180, minStock: 50, price: 0, note: 'Box Kartu' },
@@ -1468,9 +1468,9 @@
     function getAllMaterialCategories() { return Array.from(new Set([...(state.materialCategories || []), ...state.materials.map(m => m.category)])).filter(Boolean); }
     function ensureOpnameDraft() { state.materials.forEach(m => { if (ui.opnameDraft[m.id] === undefined) ui.opnameDraft[m.id] = m.stock; }); }
     function getMaterialUnitCost(m) {
-      const price = Number(m?.price) || 0;
+      const packPrice = Number(m?.price) || 0;
       const packQty = Math.max(1, Number(m?.packQty) || 1);
-      return price / packQty;
+      return packPrice / packQty;
     }
     function renderOpnamePage(main) {
       ensureOpnameDraft();
@@ -1502,7 +1502,7 @@
             const phys = Number(ui.opnameDraft[m.id] ?? m.stock);
             const diff = phys - m.stock;
             return `<div class="glass rounded-2xl p-3.5 space-y-2.5">
-              <div class="flex justify-between items-start gap-2"><div><span class="text-[10px] font-mono font-bold text-slate-400">${escapeHtml(m.id)}</span><span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${getMaterialCategoryBadgeClass(m.category)}">${escapeHtml(m.category || 'Packing')}</span> <h4 class="font-bold text-sm mt-1">${escapeHtml(m.name)}</h4><p class="text-[11px] text-slate-500">${(Number(m.packQty) || 1) > 1 ? `Paket: <b class="text-slate-700 dark:text-slate-200">${formatRp(m.price || 0)}</b>/${m.packQty} ${escapeHtml(m.unit)} &bull; <b>${formatRp(getMaterialUnitCost(m))}</b>/${escapeHtml(m.unit)}` : `Harga: <b class="text-slate-700 dark:text-slate-200">${formatRp(m.price || 0)}</b>/${escapeHtml(m.unit)}`} &bull; Min: ${m.minStock} ${escapeHtml(m.unit)}</p></div>
+              <div class="flex justify-between items-start gap-2"><div><span class="text-[10px] font-mono font-bold text-slate-400">${escapeHtml(m.id)}</span><span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${getMaterialCategoryBadgeClass(m.category)}">${escapeHtml(m.category || 'Packing')}</span> <h4 class="font-bold text-sm mt-1">${escapeHtml(m.name)}</h4><p class="text-[11px] text-slate-500">Pack: <b class="text-slate-700 dark:text-slate-200">${formatRp(m.price || 0)}</b> / ${Math.max(1, Number(m.packQty) || 1)} pcs &rarr; <b class="text-sky-600 dark:text-sky-400">${formatRp(getMaterialUnitCost(m))}</b>/pcs &bull; Min: ${m.minStock} ${escapeHtml(m.unit)}</p></div>
               <div class="flex gap-1"><button type="button" onclick="openRestockMaterialModal('${escapeHtml(m.id)}')" title="Restok & Catat Kas" class="h-8 px-2 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 text-[10px] font-bold">+ Kas</button><button type="button" onclick="openQRGeneratorModal('${escapeHtml(m.id)}')" class="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-500/15 flex items-center justify-center text-sky-600">${icon('qr', 'w-3.5 h-3.5')}</button><button type="button" onclick="openMaterialModal('${escapeHtml(m.id)}')" class="w-8 h-8 rounded-lg glass-soft flex items-center justify-center text-sky-600">${icon('edit', 'w-3.5 h-3.5')}</button></div></div>
               <div class="flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-xs">
                 <span>Sistem: <b>${m.stock} ${escapeHtml(m.unit)}</b></span>
@@ -1578,33 +1578,49 @@
     function openRestockMaterialModal(id) {
       const m = state.materials.find(x => x.id === id);
       if (!m) return;
-      openModal(`<div class="space-y-4"><div class="flex items-center justify-between"><h3 class="font-extrabold text-base">Restok &amp; Catat Pengeluaran</h3><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
+      const curPackQty = Math.max(1, Number(m.packQty) || 1);
+      openModal(`<div class="space-y-4"><div class="flex items-center justify-between"><h3 class="font-extrabold text-base">Restok Pack &amp; Catat Pengeluaran</h3><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
         <form onsubmit="saveRestockMaterialForm(event, '${escapeHtml(m.id)}')" class="space-y-3">
-          <div class="text-xs font-bold text-slate-600 dark:text-slate-300">${escapeHtml(m.name)} (Stok saat ini: ${m.stock} ${escapeHtml(m.unit)})</div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div><label class="block text-xs font-semibold mb-1">Jumlah Tambah (${escapeHtml(m.unit)})</label><input id="rf-qty" type="number" min="1" required value="1" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm font-bold" /></div>
-            <div><label class="block text-xs font-semibold mb-1">Harga Satuan (Rp)</label><input id="rf-price" type="number" min="0" required value="${m.price || 0}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm font-bold" /></div>
+          <div class="text-xs font-bold text-slate-600 dark:text-slate-300">${escapeHtml(m.name)} (Stok saat ini: ${m.stock} pcs)</div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div><label class="block text-xs font-semibold mb-1">Jumlah Pack</label><input id="rf-qty" type="number" min="1" required oninput="updateRestockPreview()" value="1" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm font-bold" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Harga 1 Pack (Rp)</label><input id="rf-price" type="number" min="0" required oninput="updateRestockPreview()" value="${m.price || 0}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm font-bold" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Isi / Pack (pcs)</label><input id="rf-pack" type="number" min="1" required oninput="updateRestockPreview()" value="${curPackQty}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm font-bold" /></div>
           </div>
-          <button type="submit" class="w-full h-11 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-xs">Tambah Stok &amp; Catat Pengeluaran</button>
+          <div id="rf-preview" class="p-2.5 rounded-xl bg-sky-50/80 dark:bg-slate-800/70 text-xs font-semibold text-slate-600 dark:text-slate-300"></div>
+          <button type="submit" class="w-full h-11 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-xs">Tambah Stok (pcs) &amp; Catat Pengeluaran</button>
         </form></div>`);
+      setTimeout(updateRestockPreview, 30);
+    }
+    function updateRestockPreview() {
+      const packs = Math.max(1, Math.round(Number(document.getElementById('rf-qty')?.value) || 1));
+      const packPrice = Math.max(0, Number(document.getElementById('rf-price')?.value) || 0);
+      const packQty = Math.max(1, Math.round(Number(document.getElementById('rf-pack')?.value) || 1));
+      const unitCost = packPrice / packQty;
+      const totalPcs = packs * packQty;
+      const totalOut = Math.round(packs * packPrice);
+      const el = document.getElementById('rf-preview');
+      if (el) el.innerHTML = `Tambah <b>${totalPcs} pcs</b> &bull; Harga/pcs: <b class="text-sky-600">${formatRp(unitCost)}</b> &bull; Total Kas Keluar: <b class="text-rose-500">${formatRp(totalOut)}</b>`;
     }
     function saveRestockMaterialForm(e, id) {
       e.preventDefault();
       const m = state.materials.find(x => x.id === id);
       if (!m) return;
-      const qty = Math.max(1, Math.round(Number(document.getElementById('rf-qty').value) || 1));
-      const price = Math.max(0, Number(document.getElementById('rf-price').value) || 0);
-      m.stock += qty;
-      m.price = price;
+      const packs = Math.max(1, Math.round(Number(document.getElementById('rf-qty').value) || 1));
+      const packPrice = Math.max(0, Number(document.getElementById('rf-price').value) || 0);
+      const packQty = Math.max(1, Math.round(Number(document.getElementById('rf-pack')?.value) || m.packQty || 1));
+      const addedPcs = packs * packQty;
+      m.stock += addedPcs;
+      m.price = packPrice;
+      m.packQty = packQty;
       ui.opnameDraft[id] = m.stock;
-      const unitCost = getMaterialUnitCost(m);
-      const totalOut = Math.round(qty * unitCost);
+      const totalOut = Math.round(packs * packPrice);
       if (totalOut > 0) {
-        state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Bahan & Consumable', amount: totalOut, note: `Restok ${m.name} (${qty} ${m.unit} x ${formatRp(unitCost)})`, orderId: null });
+        state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Bahan & Consumable', amount: totalOut, note: `Restok ${m.name} (${packs} pack x ${formatRp(packPrice)}, isi ${packQty} pcs)`, orderId: null });
       }
       saveState();
       closeModal();
-      showToast(`Stok +${qty} ${m.unit}${totalOut > 0 ? ` • Pengeluaran ${formatRp(totalOut)} tercatat` : ''}`, 'success');
+      showToast(`Stok +${addedPcs} pcs${totalOut > 0 ? ` • Pengeluaran ${formatRp(totalOut)} tercatat` : ''}`, 'success');
       renderOpnamePage(document.getElementById('main-content'));
     }
 
@@ -1658,7 +1674,7 @@
       const old = mat.stock; mat.stock = Math.max(0, mat.stock - 1); ui.opnameDraft[mat.id] = mat.stock;
       const unitCost = getMaterialUnitCost(mat);
       if (unitCost > 0) {
-        state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Pemakaian Bahan (QR)', amount: Math.round(unitCost), note: `Scan QR -1 ${mat.name} (${mat.unit})`, orderId: null });
+        state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Pemakaian Bahan (QR)', amount: Math.round(unitCost), note: `Scan QR -1 pcs ${mat.name} (${formatRp(mat.price || 0)}/${Math.max(1, Number(mat.packQty) || 1)} pcs)`, orderId: null });
       }
       state.opnameHistory.unshift({ id: uid('QR'), date: todayISO(), createdAt: Date.now(), changedCount: 1, note: 'Scan QR (-1)', items: [{ materialId: mat.id, name: mat.name, category: mat.category, unit: mat.unit, systemStock: old, physicalStock: mat.stock, diff: mat.stock - old }] });
       saveState(); showToast(`${mat.name}: ${old} → ${mat.stock} ${mat.unit}`, 'success');
