@@ -26,6 +26,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -1444,20 +1445,277 @@
         <div class="overflow-x-auto max-h-[55vh] border border-slate-200/70 dark:border-slate-700/70 rounded-2xl"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="bg-sky-50/90 dark:bg-slate-800/90 sticky top-0 text-[11px] uppercase text-slate-500"><tr><th class="px-3 py-2">No</th><th class="px-3 py-2">ID</th><th class="px-3 py-2">Nama Bahan</th><th class="px-3 py-2">Kategori</th><th class="px-3 py-2 text-center">Sistem</th><th class="px-3 py-2 text-center">Fisik</th><th class="px-3 py-2 text-center">Selisih</th><th class="px-3 py-2">Keterangan</th></tr></thead><tbody class="divide-y divide-slate-200/60 dark:divide-slate-700/60">${rows.map(r => `<tr><td class="px-3 py-2">${r.No}</td><td class="px-3 py-2 font-mono font-bold">${escapeHtml(r.ID)}</td><td class="px-3 py-2 font-semibold">${escapeHtml(r['Nama Bahan'])}</td><td class="px-3 py-2">${escapeHtml(r.Kategori)}</td><td class="px-3 py-2 text-center">${r['Stok Sistem']}</td><td class="px-3 py-2 text-center font-bold">${r['Stok Fisik']}</td><td class="px-3 py-2 text-center font-bold ${r.Selisih < 0 ? 'text-rose-500' : r.Selisih > 0 ? 'text-emerald-600' : ''}">${r.Selisih}</td><td class="px-3 py-2">${escapeHtml(r.Keterangan)}</td></tr>`).join('')}</tbody></table></div>
         <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="closeModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs">Tutup</button><button type="button" onclick="exportPackingMaterialsExcel()" class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Export (.xlsx)</span></button></div></div>`);
     }
-    function exportOrdersExcel(period) {
-      const list = filterOrdersByPeriod(period); const rows = buildOrderExportRows(list);
-      if (!rows.length) { showToast('Tidak ada transaksi pada periode ini.', 'warning'); return; }
-      if (typeof XLSX === 'undefined') { showToast('Library Excel belum termuat.', 'error'); return; }
-      const ws = XLSX.utils.json_to_sheet(rows); const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Transaksi'); XLSX.writeFile(wb, `craftkita-transaksi-${period}-${todayISO()}.xlsx`);
-      showToast('File Excel transaksi berhasil diunduh!', 'success');
+    function formatPrintTimestamp() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      return `${dd}/${mm}/${yyyy}, ${hh}.${min}.${ss}`;
     }
-    function exportPackingMaterialsExcel() {
+
+    async function downloadStyledWorkbook(wb, filename) {
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    async function exportOrdersExcel(period) {
+      const list = filterOrdersByPeriod(period);
+      const rows = buildOrderExportRows(list);
+      if (!rows.length) { showToast('Tidak ada transaksi pada periode ini.', 'warning'); return; }
+      if (typeof ExcelJS === 'undefined') {
+        if (typeof XLSX !== 'undefined') {
+          const ws = XLSX.utils.json_to_sheet(rows); const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Transaksi'); XLSX.writeFile(wb, `craftkita-transaksi-${period}-${todayISO()}.xlsx`);
+          showToast('File Excel transaksi berhasil diunduh!', 'success');
+        } else {
+          showToast('Library Excel belum termuat.', 'error');
+        }
+        return;
+      }
+      try {
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'craftkita.id';
+        const ws = wb.addWorksheet('Transaksi', { views: [{ showGridLines: true, state: 'frozen', ySplit: 4 }] });
+
+        const headers = ['No', 'No Trx', 'QTY', 'HPP', 'Harga E-Commerce', 'Harga Bersih', 'Keterangan'];
+        const widths = [7, 26, 9, 16, 20, 18, 36];
+        ws.columns = headers.map((h, i) => ({ key: h, width: widths[i] }));
+
+        // Title Row
+        ws.mergeCells('A1:G1');
+        const titleCell = ws.getCell('A1');
+        titleCell.value = 'DAFTAR TRANSAKSI - CRAFTKITA POS V3.1';
+        titleCell.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FF0F172A' } };
+        titleCell.alignment = { vertical: 'middle', horizontal: 'left' };
+        ws.getRow(1).height = 28;
+
+        // Subtitle Row
+        ws.mergeCells('A2:G2');
+        const subCell = ws.getCell('A2');
+        subCell.value = `Periode Laporan: ${getPeriodLabel(period)} | Dicetak: ${formatPrintTimestamp()}`;
+        subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF475569' } };
+        subCell.alignment = { vertical: 'middle', horizontal: 'left' };
+        ws.getRow(2).height = 18;
+
+        // Spacer Row
+        ws.getRow(3).height = 8;
+
+        // Header Row (Row 4) - Dark Navy with Bold White Text
+        const headerRow = ws.getRow(4);
+        headerRow.height = 26;
+        const thinBorder = {
+          top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+        };
+        headers.forEach((h, idx) => {
+          const cell = headerRow.getCell(idx + 1);
+          cell.value = h.toUpperCase();
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+          cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+          cell.border = thinBorder;
+        });
+
+        // Data Rows
+        let sumQty = 0, sumHpp = 0, sumEcom = 0, sumBersih = 0;
+        rows.forEach((r, idx) => {
+          const row = ws.getRow(5 + idx);
+          row.height = 20;
+          const isEven = idx % 2 === 1;
+          const bgArgb = isEven ? 'FFF8FAFC' : 'FFFFFFFF';
+
+          const vals = [r.No, r['No Trx'], Number(r.QTY) || 0, Number(r.HPP) || 0, Number(r['Harga E-Commerce']) || 0, Number(r['Harga Bersih']) || 0, r.Keterangan || '-'];
+          sumQty += vals[2]; sumHpp += vals[3]; sumEcom += vals[4]; sumBersih += vals[5];
+
+          vals.forEach((v, cIdx) => {
+            const cell = row.getCell(cIdx + 1);
+            cell.value = v;
+            cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF1E293B' }, bold: cIdx === 1 };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
+            cell.border = thinBorder;
+            if (cIdx === 0 || cIdx === 1 || cIdx === 2) {
+              cell.alignment = { vertical: 'middle', horizontal: 'center' };
+            } else if (cIdx === 3 || cIdx === 4 || cIdx === 5) {
+              cell.alignment = { vertical: 'middle', horizontal: 'right' };
+              cell.numFmt = '#,##0';
+            } else {
+              cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+            }
+          });
+        });
+
+        // Summary / Total Row
+        const totalRowIdx = 5 + rows.length;
+        const totalRow = ws.getRow(totalRowIdx);
+        totalRow.height = 24;
+        const totalBorder = {
+          top: { style: 'medium', color: { argb: 'FF0F172A' } },
+          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          bottom: { style: 'double', color: { argb: 'FF0F172A' } },
+          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+        };
+        const totalVals = ['', 'TOTAL', sumQty, sumHpp, sumEcom, sumBersih, ''];
+        totalVals.forEach((v, cIdx) => {
+          const cell = totalRow.getCell(cIdx + 1);
+          cell.value = v;
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+          cell.border = totalBorder;
+          if (cIdx === 1 || cIdx === 2) cell.alignment = { vertical: 'middle', horizontal: 'center' };
+          else if (cIdx >= 3 && cIdx <= 5) {
+            cell.alignment = { vertical: 'middle', horizontal: 'right' };
+            cell.numFmt = '#,##0';
+          } else {
+            cell.alignment = { vertical: 'middle', horizontal: 'left' };
+          }
+        });
+
+        ws.autoFilter = { from: 'A4', to: `G${4 + rows.length}` };
+        await downloadStyledWorkbook(wb, `craftkita-transaksi-${period}-${todayISO()}.xlsx`);
+        showToast('File Excel transaksi berhasil diunduh!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membuat file Excel: ' + (err.message || err), 'error');
+      }
+    }
+
+    async function exportPackingMaterialsExcel() {
       const rows = buildMaterialExportRows();
-      if (typeof XLSX === 'undefined') { showToast('Library Excel belum termuat.', 'error'); return; }
-      const ws = XLSX.utils.json_to_sheet(rows); const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Bahan Packing'); XLSX.writeFile(wb, `craftkita-bahan-packing-${todayISO()}.xlsx`);
-      showToast('File Excel bahan packing berhasil diunduh!', 'success');
+      if (!rows.length) { showToast('Belum ada data bahan packing.', 'warning'); return; }
+      if (typeof ExcelJS === 'undefined') {
+        if (typeof XLSX !== 'undefined') {
+          const ws = XLSX.utils.json_to_sheet(rows); const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Bahan Packing'); XLSX.writeFile(wb, `craftkita-bahan-packing-${todayISO()}.xlsx`);
+          showToast('File Excel bahan packing berhasil diunduh!', 'success');
+        } else {
+          showToast('Library Excel belum termuat.', 'error');
+        }
+        return;
+      }
+      try {
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'craftkita.id';
+        const ws = wb.addWorksheet('Bahan Packing', { views: [{ showGridLines: true, state: 'frozen', ySplit: 4 }] });
+
+        const headers = ['No', 'ID', 'Nama Bahan', 'Kategori', 'Satuan', 'Stok Sistem', 'Stok Fisik', 'Selisih', 'Stok Minimum', 'Keterangan'];
+        const widths = [7, 12, 30, 20, 11, 14, 14, 12, 15, 28];
+        ws.columns = headers.map((h, i) => ({ key: h, width: widths[i] }));
+
+        // Title Row
+        ws.mergeCells('A1:J1');
+        const titleCell = ws.getCell('A1');
+        titleCell.value = 'DAFTAR BAHAN & PACKING - CRAFTKITA POS V3.1';
+        titleCell.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FF0F172A' } };
+        titleCell.alignment = { vertical: 'middle', horizontal: 'left' };
+        ws.getRow(1).height = 28;
+
+        // Subtitle Row
+        ws.mergeCells('A2:J2');
+        const subCell = ws.getCell('A2');
+        subCell.value = `Total Item: ${rows.length} bahan | Dicetak: ${formatPrintTimestamp()}`;
+        subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF475569' } };
+        subCell.alignment = { vertical: 'middle', horizontal: 'left' };
+        ws.getRow(2).height = 18;
+
+        // Spacer Row
+        ws.getRow(3).height = 8;
+
+        // Header Row (Row 4) - Dark Navy with Bold White Text
+        const headerRow = ws.getRow(4);
+        headerRow.height = 26;
+        const thinBorder = {
+          top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+        };
+        headers.forEach((h, idx) => {
+          const cell = headerRow.getCell(idx + 1);
+          cell.value = h.toUpperCase();
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+          cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+          cell.border = thinBorder;
+        });
+
+        // Data Rows
+        let sumSys = 0, sumPhys = 0, sumDiff = 0;
+        rows.forEach((r, idx) => {
+          const row = ws.getRow(5 + idx);
+          row.height = 20;
+          const isEven = idx % 2 === 1;
+          const bgArgb = isEven ? 'FFF8FAFC' : 'FFFFFFFF';
+
+          const vals = [r.No, r.ID, r['Nama Bahan'], r.Kategori, r.Satuan, Number(r['Stok Sistem']) || 0, Number(r['Stok Fisik']) || 0, Number(r.Selisih) || 0, Number(r['Stok Minimum']) || 0, r.Keterangan || '-'];
+          sumSys += vals[5]; sumPhys += vals[6]; sumDiff += vals[7];
+
+          vals.forEach((v, cIdx) => {
+            const cell = row.getCell(cIdx + 1);
+            cell.value = v;
+            const isNeg = cIdx === 7 && v < 0;
+            const isPos = cIdx === 7 && v > 0;
+            cell.font = {
+              name: 'Calibri',
+              size: 10,
+              bold: cIdx === 1 || cIdx === 6 || cIdx === 7,
+              color: { argb: isNeg ? 'FFDC2626' : isPos ? 'FF059669' : 'FF1E293B' }
+            };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
+            cell.border = thinBorder;
+            if (cIdx === 0 || cIdx === 1 || cIdx === 4 || (cIdx >= 5 && cIdx <= 8)) {
+              cell.alignment = { vertical: 'middle', horizontal: 'center' };
+              if (cIdx >= 5 && cIdx <= 8) cell.numFmt = '#,##0';
+            } else {
+              cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+            }
+          });
+        });
+
+        // Summary / Total Row
+        const totalRowIdx = 5 + rows.length;
+        const totalRow = ws.getRow(totalRowIdx);
+        totalRow.height = 24;
+        const totalBorder = {
+          top: { style: 'medium', color: { argb: 'FF0F172A' } },
+          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          bottom: { style: 'double', color: { argb: 'FF0F172A' } },
+          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+        };
+        const totalVals = ['', '', 'TOTAL KESELURUHAN', '', '', sumSys, sumPhys, sumDiff, '', ''];
+        totalVals.forEach((v, cIdx) => {
+          const cell = totalRow.getCell(cIdx + 1);
+          cell.value = v;
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+          cell.border = totalBorder;
+          if (cIdx >= 5 && cIdx <= 7) {
+            cell.alignment = { vertical: 'middle', horizontal: 'center' };
+            cell.numFmt = '#,##0';
+          } else {
+            cell.alignment = { vertical: 'middle', horizontal: 'left' };
+          }
+        });
+
+        ws.autoFilter = { from: 'A4', to: `J${4 + rows.length}` };
+        await downloadStyledWorkbook(wb, `craftkita-bahan-packing-${todayISO()}.xlsx`);
+        showToast('File Excel bahan packing berhasil diunduh!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membuat file Excel: ' + (err.message || err), 'error');
+      }
     }
     function renderPendataanPage(main) {
       const p = ui.pendataanPeriod || 'daily'; const list = filterOrdersByPeriod(p);
@@ -1597,7 +1855,7 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h3 class="font-bold text-sm sm:text-base text-rose-600 dark:text-rose-400">Reset / Hapus Data Database</h3>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400">Menghapus seluruh transaksi, arus kas, dan riwayat opname (memerlukan sandi khusus, berbeda dari PIN Admin).</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Menghapus seluruh transaksi, arus kas, riwayat opname, produk, dan stok bahan packing (memerlukan sandi khusus, berbeda dari PIN Admin).</p>
             </div>
             <button type="button" onclick="openResetDatabaseModal()" class="h-10 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shrink-0 active:scale-95 transition">Reset Database</button>
           </div>
@@ -1626,7 +1884,7 @@
             </div>
             <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button>
           </div>
-          <p class="text-xs text-slate-600 dark:text-slate-300">Tindakan ini akan mengosongkan seluruh <b>Riwayat Nota</b>, <b>Arus Kas</b>, <b>Riwayat Opname</b>, dan <b>Draft POS</b>. Data produk &amp; bahan tetap tersimpan.</p>
+          <p class="text-xs text-slate-600 dark:text-slate-300">Tindakan ini akan mengosongkan seluruh <b>Riwayat Nota</b>, <b>Arus Kas</b>, <b>Riwayat Opname</b>, <b>Draft POS</b>, serta mereset <b>Produk</b> dan <b>Stok Bahan Packing</b>.</p>
           <form onsubmit="submitResetDatabase(event)" class="space-y-3">
             <input id="db-reset-pin-input" type="password" inputmode="numeric" maxlength="10" required placeholder="Masukkan Sandi Reset Database" class="w-full h-11 px-4 rounded-xl bg-white/90 dark:bg-slate-800 border border-rose-200 dark:border-rose-500/40 text-center text-base font-extrabold tracking-widest focus:outline-none focus:ring-2 focus:ring-rose-400" />
             <div class="grid grid-cols-2 gap-2.5">
@@ -1648,6 +1906,8 @@
       state.orders = [];
       state.cashflows = [];
       state.opnameHistory = [];
+      state.products = [];
+      state.materials = [];
       state.draft = emptyDraft(state.draft.olshop || 'Shopee');
       ui.opnameDraft = {};
       saveState();
