@@ -1006,8 +1006,8 @@
                 <button type="button" onclick="navigate('opname')" class="text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline">Buka Opname</button>
               </div>
               ${lowTotal ? `<div class="space-y-2 max-h-64 overflow-y-auto pr-1">
-                ${lowMaterials.map(m => `<div class="flex items-center justify-between p-2.5 rounded-2xl bg-amber-50/80 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/20 text-xs"><div class="min-w-0"><div class="font-bold truncate">${escapeHtml(m.name)}</div><div class="text-[11px] text-slate-500">Bahan &bull; ${escapeHtml(m.category)} (Min ${m.minStock})</div></div><span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500 text-white shrink-0 whitespace-nowrap">${m.stock} ${escapeHtml(m.unit)}</span></div>`).join('')}
-                ${lowProducts.map(p => `<div class="flex items-center justify-between p-2.5 rounded-2xl bg-rose-50/80 dark:bg-rose-500/10 border border-rose-200/70 dark:border-rose-500/20 text-xs"><div class="min-w-0"><div class="font-bold truncate">${escapeHtml(p.name)}</div><div class="text-[11px] text-slate-500">Produk &bull; ${escapeHtml(p.category)}</div></div><span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-500 text-white shrink-0 whitespace-nowrap">Sisa ${p.stock}</span></div>`).join('')}
+                ${lowMaterials.map(m => `<div class="flex items-center justify-between p-2.5 rounded-2xl bg-amber-50/80 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/20 text-xs"><div class="min-w-0"><div class="font-bold truncate">${escapeHtml(m.name)}</div><div class="text-[11px] text-slate-500">Bahan &bull; Min ${m.minStock}</div></div><span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500 text-white shrink-0 whitespace-nowrap">${m.stock} ${escapeHtml(m.unit)}</span></div>`).join('')}
+                ${lowProducts.map(p => `<div class="flex items-center justify-between p-2.5 rounded-2xl bg-rose-50/80 dark:bg-rose-500/10 border border-rose-200/70 dark:border-rose-500/20 text-xs"><div class="min-w-0"><div class="font-bold truncate">${escapeHtml(p.name)}</div><div class="text-[11px] text-slate-500">Produk</div></div><span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-500 text-white shrink-0 whitespace-nowrap">Sisa ${p.stock}</span></div>`).join('')}
               </div>` : `<div class="p-6 text-center text-xs text-slate-500 rounded-2xl glass-soft">Semua stok produk &amp; bahan packing aman.</div>`}
             </div>
           </div>
@@ -1136,8 +1136,8 @@
         area.innerHTML = `<div class="glass rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2"><div class="flex items-center gap-2 text-xs text-slate-500 min-w-0">${icon('eyeOff', 'w-4 h-4 shrink-0 text-sky-500')}<span class="truncate">Produk disembunyikan. Ketik di pencarian untuk menampilkan.</span></div><button type="button" onclick="toggleShowAllProducts(true)" class="h-8 px-3 rounded-xl glass-soft text-xs font-bold text-sky-600 shrink-0 whitespace-nowrap">Lihat semua</button></div>`;
         return;
       }
-      const filtered = state.products.filter(p => !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
-      const cards = filtered.length ? filtered.map(p => `<button type="button" onclick="addProductToActiveCust('${escapeHtml(p.id)}')" class="glass rounded-2xl p-3 text-left flex flex-col justify-between gap-2 hover:border-sky-400 active:scale-[0.98] transition"><div class="space-y-1.5 w-full"><span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">${escapeHtml(p.category)}</span><h4 class="font-bold text-xs sm:text-sm leading-snug line-clamp-2">${escapeHtml(p.name)}</h4></div><div class="flex items-center justify-between gap-1.5 w-full pt-1"><span class="font-extrabold text-xs sm:text-sm text-sky-600 dark:text-sky-400 whitespace-nowrap">HPP ${formatRp(p.hpp)}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.stock <= 5 ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-700'}">Stok: ${p.stock}</span></div></button>`).join('') : `<div class="col-span-full glass rounded-2xl p-6 text-center text-xs text-slate-500">Produk tidak ditemukan.</div>`;
+      const filtered = state.products.filter(p => !q || p.name.toLowerCase().includes(q));
+      const cards = filtered.length ? filtered.map(p => `<button type="button" onclick="addProductToActiveCust('${escapeHtml(p.id)}')" class="glass rounded-2xl p-3 text-left flex flex-col justify-between gap-2 hover:border-sky-400 active:scale-[0.98] transition"><div class="space-y-1.5 w-full"><h4 class="font-bold text-xs sm:text-sm leading-snug line-clamp-2">${escapeHtml(p.name)}</h4></div><div class="flex items-center justify-between gap-1.5 w-full pt-1"><span class="font-extrabold text-xs sm:text-sm text-sky-600 dark:text-sky-400 whitespace-nowrap">HPP ${formatRp(p.hpp)}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.stock <= 5 ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-700'}">Stok: ${p.stock}</span></div></button>`).join('') : `<div class="col-span-full glass rounded-2xl p-6 text-center text-xs text-slate-500">Produk tidak ditemukan.</div>`;
       area.innerHTML = `<div class="space-y-2.5 animate-fade"><div class="flex items-center justify-between px-1"><span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Menampilkan <b>${filtered.length}</b> produk</span><button type="button" onclick="toggleShowAllProducts(false)" class="text-xs font-bold text-sky-600 hover:underline">Sembunyikan</button></div><div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">${cards}</div></div>`;
     }
     function refreshPOSCheckout() {
@@ -1170,7 +1170,7 @@
       const sum = getDraftSummary();
       main.innerHTML = `<div class="space-y-3.5 animate-fade">
         <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Craftkita | Point Of Sales V3.1</h2><span id="pos-header-badge" class="px-3 py-1 rounded-full text-xs font-bold glass text-sky-700 dark:text-sky-300">${sum.custCount} Cust &bull; ${sum.totalItems} item</span></div>
-        <div class="glass rounded-2xl p-2"><div class="relative"><span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">${icon('search', 'w-4 h-4')}</span><input id="pos-search-input" type="search" value="${escapeHtml(ui.posSearch)}" oninput="onPOSSearchInput(this.value)" placeholder="Cari nama produk atau kategori..." class="w-full h-11 pl-10 pr-4 rounded-xl bg-white/85 dark:bg-slate-900/75 border border-sky-100 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" /></div></div>
+        <div class="glass rounded-2xl p-2"><div class="relative"><span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">${icon('search', 'w-4 h-4')}</span><input id="pos-search-input" type="search" value="${escapeHtml(ui.posSearch)}" oninput="onPOSSearchInput(this.value)" placeholder="Cari nama produk..." class="w-full h-11 pl-10 pr-4 rounded-xl bg-white/85 dark:bg-slate-900/75 border border-sky-100 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" /></div></div>
         <div id="pos-catalog-area"></div>
         <section id="pos-checkout-section"></section>
       </div>`;
@@ -1180,7 +1180,7 @@
     // ==================== PRODUCTS & HPP (WITH MARKETPLACE FEES %) ====================
     function renderProductsPage(main) {
       const q = ui.productSearch.trim().toLowerCase();
-      const filtered = state.products.filter(p => !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+      const filtered = state.products.filter(p => !q || p.name.toLowerCase().includes(q));
       main.innerHTML = `<div class="space-y-4 animate-fade">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Produk &amp; HPP</h2><p class="text-xs text-slate-500">Kelola harga modal, harga jual, potongan marketplace, dan stok produk jadi.</p></div>
@@ -1194,7 +1194,7 @@
             const netProfit = getProductNetProfit(p);
             return `<div class="glass rounded-2xl p-4 space-y-2.5">
               <div class="flex justify-between items-start gap-2">
-                <div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">${escapeHtml(p.category)}</span><h4 class="font-bold text-sm mt-1">${escapeHtml(p.name)}</h4></div>
+                <div><h4 class="font-bold text-sm mt-1">${escapeHtml(p.name)}</h4></div>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.stock <= 5 ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-700'}">Stok ${p.stock}</span>
               </div>
               <div class="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
@@ -1245,7 +1245,7 @@
       openModal(`<div class="space-y-4"><div class="flex items-center justify-between"><h3 class="font-extrabold text-base">${p ? 'Edit Produk' : 'Tambah Produk'}</h3><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
         <form onsubmit="saveProductForm(event, '${escapeHtml(p ? p.id : '')}')" class="space-y-3">
           <div><label class="block text-xs font-semibold mb-1">Nama Produk</label><input id="pf-name" required value="${escapeHtml(p ? p.name : '')}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div>
-          <div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold mb-1">Kategori</label><select id="pf-category" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm">${CATEGORIES.map(c => `<option value="${c}" ${p && p.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div><div><label class="block text-xs font-semibold mb-1">Stok</label><input id="pf-stock" type="number" min="0" required value="${p ? p.stock : 10}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div></div>
+          <div><label class="block text-xs font-semibold mb-1">Stok</label><input id="pf-stock" type="number" min="0" required value="${p ? p.stock : 10}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div>
           <div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold mb-1">HPP (Rp)</label><input id="pf-hpp" type="number" min="0" required oninput="updateProductModalPreview()" value="${p ? p.hpp : 0}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div><div><label class="block text-xs font-semibold mb-1">Harga Jual (Rp)</label><input id="pf-price" type="number" min="0" required oninput="updateProductModalPreview()" value="${p ? p.price : 0}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm font-bold" /></div></div>
           <div class="p-3 rounded-2xl bg-sky-50/70 dark:bg-slate-800/70 border border-sky-200/70 dark:border-slate-700/70 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
@@ -1269,7 +1269,7 @@
       e.preventDefault();
       const data = {
         name: document.getElementById('pf-name').value.trim(),
-        category: document.getElementById('pf-category').value,
+        category: p ? (p.category || '') : '',
         stock: Math.max(0, Math.round(Number(document.getElementById('pf-stock').value) || 0)),
         hpp: Math.max(0, Number(document.getElementById('pf-hpp').value) || 0),
         price: Math.max(0, Number(document.getElementById('pf-price').value) || 0),
@@ -1293,7 +1293,7 @@
       ensureOpnameDraft();
       const cats = ['Semua', ...getAllMaterialCategories()];
       const q = ui.opnameSearch.trim().toLowerCase();
-      const filtered = state.materials.filter(m => (ui.opnameCategory === 'Semua' || m.category === ui.opnameCategory) && (!q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)));
+      const filtered = state.materials.filter(m => !q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q));
       main.innerHTML = `<div class="space-y-4 animate-fade">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Stock Opname Bahan &amp; Packing</h2><p class="text-xs text-slate-500">Hitung stok, cetak label QR, dan scan QR untuk pengurangan stok otomatis.</p></div>
@@ -1304,14 +1304,14 @@
         </div>
         <div class="glass rounded-2xl p-3 space-y-2.5">
           <input type="search" value="${escapeHtml(ui.opnameSearch)}" oninput="ui.opnameSearch=this.value; renderOpnamePage(document.getElementById('main-content'));" placeholder="Cari ID atau nama bahan..." class="w-full h-10 px-4 rounded-xl bg-white/85 dark:bg-slate-900/75 border border-sky-100 dark:border-slate-700 text-sm" />
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">${cats.map(c => `<button type="button" onclick="ui.opnameCategory='${escapeHtml(c)}'; renderOpnamePage(document.getElementById('main-content'));" class="shrink-0 h-8 px-3 rounded-full text-[11px] font-bold ${ui.opnameCategory === c ? 'bg-sky-500 text-white' : 'glass-soft text-slate-600 dark:text-slate-300'}">${escapeHtml(c)}</button>`).join('')}</div>
+          
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           ${filtered.map(m => {
             const phys = Number(ui.opnameDraft[m.id] ?? m.stock);
             const diff = phys - m.stock;
             return `<div class="glass rounded-2xl p-3.5 space-y-2.5">
-              <div class="flex justify-between items-start gap-2"><div><span class="text-[10px] font-mono font-bold text-slate-400">${escapeHtml(m.id)}</span> <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getMaterialCategoryBadgeClass(m.category)}">${escapeHtml(m.category)}</span><h4 class="font-bold text-sm mt-1">${escapeHtml(m.name)}</h4><p class="text-[11px] text-slate-500">Min: ${m.minStock} ${escapeHtml(m.unit)} &bull; ${escapeHtml(m.note || '-')}</p></div>
+              <div class="flex justify-between items-start gap-2"><div><span class="text-[10px] font-mono font-bold text-slate-400">${escapeHtml(m.id)}</span> <h4 class="font-bold text-sm mt-1">${escapeHtml(m.name)}</h4><p class="text-[11px] text-slate-500">Min: ${m.minStock} ${escapeHtml(m.unit)} &bull; ${escapeHtml(m.note || '-')}</p></div>
               <div class="flex gap-1"><button type="button" onclick="openQRGeneratorModal('${escapeHtml(m.id)}')" class="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-500/15 flex items-center justify-center text-sky-600">${icon('qr', 'w-3.5 h-3.5')}</button><button type="button" onclick="openMaterialModal('${escapeHtml(m.id)}')" class="w-8 h-8 rounded-lg glass-soft flex items-center justify-center text-sky-600">${icon('edit', 'w-3.5 h-3.5')}</button></div></div>
               <div class="flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-xs">
                 <span>Sistem: <b>${m.stock} ${escapeHtml(m.unit)}</b></span>
@@ -1329,7 +1329,7 @@
       openModal(`<div class="space-y-4"><div class="flex items-center justify-between"><h3 class="font-extrabold text-base">${m ? 'Edit Bahan' : 'Tambah Bahan'}</h3><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
         <form onsubmit="saveMaterialForm(event, '${escapeHtml(m ? m.id : '')}')" class="space-y-3">
           <div><label class="block text-xs font-semibold mb-1">Nama Bahan</label><input id="mf-name" required value="${escapeHtml(m ? m.name : '')}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div>
-          <div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold mb-1">Kategori</label><select id="mf-cat" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm">${getAllMaterialCategories().map(c => `<option value="${escapeHtml(c)}" ${m && m.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select></div><div><label class="block text-xs font-semibold mb-1">Satuan</label><select id="mf-unit" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm">${MATERIAL_UNITS.map(u => `<option value="${u}" ${m && m.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div>
+          <div><label class="block text-xs font-semibold mb-1">Satuan</label><select id="mf-unit" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm">${MATERIAL_UNITS.map(u => `<option value="${u}" ${m && m.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div>
           <div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold mb-1">Stok</label><input id="mf-stock" type="number" min="0" required value="${m ? m.stock : 0}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div><div><label class="block text-xs font-semibold mb-1">Min Stok</label><input id="mf-min" type="number" min="0" required value="${m ? m.minStock : 5}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div></div>
           <div><label class="block text-xs font-semibold mb-1">Lokasi / Catatan</label><input id="mf-note" value="${escapeHtml(m ? m.note : '')}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div>
           <div class="grid grid-cols-2 gap-2.5 pt-2"><button type="button" onclick="closeModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs">Batal</button><button type="submit" class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs">Simpan</button></div>
@@ -1337,7 +1337,7 @@
     }
     function saveMaterialForm(e, id) {
       e.preventDefault();
-      const d = { name: document.getElementById('mf-name').value.trim(), category: document.getElementById('mf-cat').value, unit: document.getElementById('mf-unit').value, stock: Math.max(0, Math.round(Number(document.getElementById('mf-stock').value) || 0)), minStock: Math.max(0, Math.round(Number(document.getElementById('mf-min').value) || 0)), note: document.getElementById('mf-note').value.trim() };
+      const d = { name: document.getElementById('mf-name').value.trim(), category: m ? (m.category || '') : '', unit: document.getElementById('mf-unit').value, stock: Math.max(0, Math.round(Number(document.getElementById('mf-stock').value) || 0)), minStock: Math.max(0, Math.round(Number(document.getElementById('mf-min').value) || 0)), note: document.getElementById('mf-note').value.trim() };
       if (id) { Object.assign(state.materials.find(x => x.id === id) || {}, d); ui.opnameDraft[id] = d.stock; showToast('Bahan diperbarui', 'success'); }
       else { const nid = uid('M'); state.materials.push(Object.assign({ id: nid }, d)); ui.opnameDraft[nid] = d.stock; showToast('Bahan ditambahkan', 'success'); }
       saveState(); closeModal(); renderOpnamePage(document.getElementById('main-content'));
@@ -1354,7 +1354,7 @@
     function openQRGeneratorModal(materialId) {
       const m = state.materials.find(x => x.id === materialId); if (!m) return;
       openModal(`<div class="space-y-4"><div class="flex items-center justify-between"><h3 class="font-extrabold text-base">QR Code Bahan</h3><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
-        <div id="print-area" class="rounded-2xl bg-white text-slate-900 p-5 flex flex-col items-center text-center space-y-2"><div class="text-[11px] font-bold text-sky-600">${escapeHtml(m.category)}</div><div class="font-extrabold">${escapeHtml(m.name)}</div><div id="qr-canvas-box" class="p-2 border rounded-xl"></div><div class="text-xs font-mono font-bold">${escapeHtml(m.id)}</div></div>
+        <div id="print-area" class="rounded-2xl bg-white text-slate-900 p-5 flex flex-col items-center text-center space-y-2"><div class="font-extrabold">${escapeHtml(m.name)}</div><div id="qr-canvas-box" class="p-2 border rounded-xl"></div><div class="text-xs font-mono font-bold">${escapeHtml(m.id)}</div></div>
         <button type="button" onclick="window.print()" class="w-full h-11 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs">Cetak Label QR</button></div>`);
       setTimeout(() => { const b = document.getElementById('qr-canvas-box'); if (b && typeof QRCode !== 'undefined') new QRCode(b, { text: `CK-MAT:${m.id}`, width: 170, height: 170 }); }, 60);
     }
@@ -1429,7 +1429,7 @@
       ensureOpnameDraft();
       return state.materials.map((m, idx) => {
         const phys = Number(ui.opnameDraft[m.id] ?? m.stock);
-        return { No: idx + 1, ID: m.id, 'Nama Bahan': m.name, Kategori: m.category, Satuan: m.unit, 'Stok Sistem': m.stock, 'Stok Fisik': phys, Selisih: phys - m.stock, 'Stok Minimum': m.minStock, Keterangan: (m.note && String(m.note).trim()) ? String(m.note).trim() : '-' };
+        return { No: idx + 1, ID: m.id, 'Nama Bahan': m.name, Satuan: m.unit, 'Stok Sistem': m.stock, 'Stok Fisik': phys, Selisih: phys - m.stock, 'Stok Minimum': m.minStock, Keterangan: (m.note && String(m.note).trim()) ? String(m.note).trim() : '-' };
       });
     }
     function openPendataanOrdersModal(period) {
@@ -1446,7 +1446,7 @@
     function openPendataanMaterialsModal() {
       const rows = buildMaterialExportRows();
       openModal(`<div class="space-y-4"><div class="flex items-center justify-between gap-2"><div><h3 class="font-extrabold text-base">Pratinjau Bahan &amp; Packing</h3><p class="text-[11px] text-slate-500">${rows.length} item tercatat</p></div><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
-        <div class="overflow-x-auto max-h-[55vh] border border-slate-200/70 dark:border-slate-700/70 rounded-2xl"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="bg-sky-50/90 dark:bg-slate-800/90 sticky top-0 text-[11px] uppercase text-slate-500"><tr><th class="px-3 py-2">No</th><th class="px-3 py-2">ID</th><th class="px-3 py-2">Nama Bahan</th><th class="px-3 py-2">Kategori</th><th class="px-3 py-2 text-center">Sistem</th><th class="px-3 py-2 text-center">Fisik</th><th class="px-3 py-2 text-center">Selisih</th><th class="px-3 py-2">Keterangan</th></tr></thead><tbody class="divide-y divide-slate-200/60 dark:divide-slate-700/60">${rows.map(r => `<tr><td class="px-3 py-2">${r.No}</td><td class="px-3 py-2 font-mono font-bold">${escapeHtml(r.ID)}</td><td class="px-3 py-2 font-semibold">${escapeHtml(r['Nama Bahan'])}</td><td class="px-3 py-2">${escapeHtml(r.Kategori)}</td><td class="px-3 py-2 text-center">${r['Stok Sistem']}</td><td class="px-3 py-2 text-center font-bold">${r['Stok Fisik']}</td><td class="px-3 py-2 text-center font-bold ${r.Selisih < 0 ? 'text-rose-500' : r.Selisih > 0 ? 'text-emerald-600' : ''}">${r.Selisih}</td><td class="px-3 py-2">${escapeHtml(r.Keterangan)}</td></tr>`).join('')}</tbody></table></div>
+        <div class="overflow-x-auto max-h-[55vh] border border-slate-200/70 dark:border-slate-700/70 rounded-2xl"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="bg-sky-50/90 dark:bg-slate-800/90 sticky top-0 text-[11px] uppercase text-slate-500"><tr><th class="px-3 py-2">No</th><th class="px-3 py-2">ID</th><th class="px-3 py-2">Nama Bahan</th><th class="px-3 py-2 text-center">Sistem</th><th class="px-3 py-2 text-center">Fisik</th><th class="px-3 py-2 text-center">Selisih</th><th class="px-3 py-2">Keterangan</th></tr></thead><tbody class="divide-y divide-slate-200/60 dark:divide-slate-700/60">${rows.map(r => `<tr><td class="px-3 py-2">${r.No}</td><td class="px-3 py-2 font-mono font-bold">${escapeHtml(r.ID)}</td><td class="px-3 py-2 font-semibold">${escapeHtml(r['Nama Bahan'])}</td><td class="px-3 py-2 text-center">${r['Stok Sistem']}</td><td class="px-3 py-2 text-center font-bold">${r['Stok Fisik']}</td><td class="px-3 py-2 text-center font-bold ${r.Selisih < 0 ? 'text-rose-500' : r.Selisih > 0 ? 'text-emerald-600' : ''}">${r.Selisih}</td><td class="px-3 py-2">${escapeHtml(r.Keterangan)}</td></tr>`).join('')}</tbody></table></div>
         <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="closeModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs">Tutup</button><button type="button" onclick="exportPackingMaterialsExcel()" class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Export (.xlsx)</span></button></div></div>`);
     }
     function formatPrintTimestamp() {
@@ -1535,7 +1535,7 @@
           const cell = headerRow.getCell(idx + 1);
           cell.value = h.toUpperCase();
           cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx === 7 ? 'FFEA580C' : 'FF1E3A8A' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF97316' } };
           cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
           cell.border = headerBorder;
         });
@@ -1627,12 +1627,12 @@
         wb.creator = 'craftkita.id';
         const ws = wb.addWorksheet('Bahan Packing', { views: [{ showGridLines: true, state: 'frozen', ySplit: 4 }] });
 
-        const headers = ['No', 'ID', 'Nama Bahan', 'Kategori', 'Satuan', 'Stok Sistem', 'Stok Fisik', 'Selisih', 'Stok Minimum', 'Keterangan'];
-        const widths = [7, 12, 30, 20, 11, 14, 14, 12, 15, 28];
+        const headers = ['No', 'ID', 'Nama Bahan', 'Satuan', 'Stok Sistem', 'Stok Fisik', 'Selisih', 'Stok Minimum', 'Keterangan'];
+        const widths = [7, 12, 32, 11, 14, 14, 12, 15, 28];
         ws.columns = headers.map((h, i) => ({ key: h, width: widths[i] }));
 
         // Title Row (Blue Accent)
-        ws.mergeCells('A1:J1');
+        ws.mergeCells('A1:I1');
         const titleCell = ws.getCell('A1');
         titleCell.value = 'DAFTAR BAHAN & PACKING - CRAFTKITA POS V3.1';
         titleCell.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FF1E3A8A' } };
@@ -1640,7 +1640,7 @@
         ws.getRow(1).height = 28;
 
         // Subtitle Row (Orange Bottom Accent)
-        ws.mergeCells('A2:J2');
+        ws.mergeCells('A2:I2');
         const subCell = ws.getCell('A2');
         subCell.value = `Total Item: ${rows.length} bahan | Dicetak: ${formatPrintTimestamp()}`;
         subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF475569' } };
@@ -1670,7 +1670,7 @@
           const cell = headerRow.getCell(idx + 1);
           cell.value = h.toUpperCase();
           cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx === 7 ? 'FFEA580C' : 'FF1E3A8A' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF97316' } };
           cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
           cell.border = headerBorder;
         });
@@ -1683,8 +1683,8 @@
           const isEven = idx % 2 === 1;
           const bgArgb = isEven ? 'FFF8FAFC' : 'FFFFFFFF';
 
-          const vals = [r.No, r.ID, r['Nama Bahan'], r.Kategori, r.Satuan, Number(r['Stok Sistem']) || 0, Number(r['Stok Fisik']) || 0, Number(r.Selisih) || 0, Number(r['Stok Minimum']) || 0, r.Keterangan || '-'];
-          sumSys += vals[5]; sumPhys += vals[6]; sumDiff += vals[7];
+          const vals = [r.No, r.ID, r['Nama Bahan'], r.Satuan, Number(r['Stok Sistem']) || 0, Number(r['Stok Fisik']) || 0, Number(r.Selisih) || 0, Number(r['Stok Minimum']) || 0, r.Keterangan || '-'];
+          sumSys += vals[4]; sumPhys += vals[5]; sumDiff += vals[6];
 
           vals.forEach((v, cIdx) => {
             const cell = row.getCell(cIdx + 1);
@@ -1699,9 +1699,9 @@
             };
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
             cell.border = thinBorder;
-            if (cIdx === 0 || cIdx === 1 || cIdx === 4 || (cIdx >= 5 && cIdx <= 8)) {
+            if (cIdx === 0 || cIdx === 1 || cIdx === 3 || (cIdx >= 4 && cIdx <= 7)) {
               cell.alignment = { vertical: 'middle', horizontal: 'center' };
-              if (cIdx >= 5 && cIdx <= 8) cell.numFmt = '#,##0';
+              if (cIdx >= 4 && cIdx <= 7) cell.numFmt = '#,##0';
             } else {
               cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
             }
@@ -1718,14 +1718,14 @@
           bottom: { style: 'double', color: { argb: 'FF0F172A' } },
           right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
         };
-        const totalVals = ['', '', 'TOTAL KESELURUHAN', '', '', sumSys, sumPhys, sumDiff, '', ''];
+        const totalVals = ['', '', 'TOTAL KESELURUHAN', '', sumSys, sumPhys, sumDiff, '', ''];
         totalVals.forEach((v, cIdx) => {
           const cell = totalRow.getCell(cIdx + 1);
           cell.value = v;
           cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
           cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
           cell.border = totalBorder;
-          if (cIdx >= 5 && cIdx <= 7) {
+          if (cIdx >= 4 && cIdx <= 6) {
             cell.alignment = { vertical: 'middle', horizontal: 'center' };
             cell.numFmt = '#,##0';
           } else {
@@ -1733,7 +1733,7 @@
           }
         });
 
-        ws.autoFilter = { from: 'A4', to: `J${4 + rows.length}` };
+        ws.autoFilter = { from: 'A4', to: `I${4 + rows.length}` };
         await downloadStyledWorkbook(wb, `craftkita-bahan-packing-${todayISO()}.xlsx`);
         showToast('File Excel bahan packing berhasil diunduh!', 'success');
       } catch (err) {
@@ -1760,7 +1760,7 @@
           </div>
           <div class="glass rounded-3xl p-5 space-y-4">
             <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400 flex items-center justify-center shrink-0">${icon('clipboard', 'w-5 h-5')}</div><div><h3 class="font-extrabold text-sm sm:text-base">Penggunaan Bahan &amp; Packing</h3><p class="text-[11px] text-slate-500">${state.materials.length} item &bull; ${state.opnameHistory.length} riwayat opname/QR</p></div></div>
-            <div class="p-3 rounded-xl glass-soft text-xs text-slate-600 dark:text-slate-300">Mencakup kolom ID, Nama Bahan, Kategori, Satuan, Stok Sistem, Stok Fisik, Selisih, dan Keterangan.</div>
+            <div class="p-3 rounded-xl glass-soft text-xs text-slate-600 dark:text-slate-300">Mencakup kolom ID, Nama Bahan, Satuan, Stok Sistem, Stok Fisik, Selisih, dan Keterangan.</div>
             <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="openPendataanMaterialsModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs flex items-center justify-center gap-1.5">${icon('eye', 'w-4 h-4')}<span>Lihat</span></button><button type="button" onclick="exportPackingMaterialsExcel()" class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Export (.xlsx)</span></button></div>
           </div>
         </div>
@@ -1787,10 +1787,11 @@
       const o = state.orders.find(x => x.id === orderId); if (!o) return;
       openModal(`<div class="space-y-4"><div class="flex items-center justify-between"><h3 class="font-extrabold text-base">Struk / 1 Nota</h3><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
         <div id="print-area" class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 space-y-2">
-          <div class="text-center pb-2"><div class="font-extrabold">${escapeHtml(state.settings.storeName)}</div><div class="text-[11px] text-slate-500">${escapeHtml(state.settings.tagline)}</div></div>
+          <div class="text-center pb-2"><div class="font-extrabold text-sm tracking-wide">CRAFTKITA</div><div class="text-[11px] font-semibold text-slate-500">Point Of Sales V3.1</div></div>
           <div class="text-xs grid grid-cols-2 gap-1 pt-2 border-t border-dashed"><span class="text-slate-500">No. Trx</span><span class="text-right font-mono font-bold">${escapeHtml(o.id)}</span><span class="text-slate-500">Tanggal</span><span class="text-right">${formatDateShort(o.date)}</span><span class="text-slate-500">Platform</span><span class="text-right font-semibold">${escapeHtml(o.olshop)}</span></div>
           ${(o.customers || []).map(g => `<div class="pt-2 border-t border-dashed text-xs space-y-1"><div class="font-bold">${escapeHtml(g.label)}</div>${(g.items || []).map(it => `<div class="flex justify-between"><span>${escapeHtml(it.name)} (${it.qty}x)</span><span class="font-semibold">${formatRp(getItemHpp(it) * it.qty)}</span></div>`).join('')}</div>`).join('')}
           <div class="pt-2 border-t border-dashed flex justify-between font-extrabold"><span>Grand Total</span><span class="text-sky-600">${formatRp(o.grandTotal)}</span></div>
+          <div class="pt-2 text-center"><span style="font-size:7px;line-height:1;" class="text-slate-400">copyrigt cloudschio 2026</span></div>
         </div>
         <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="copyOrderWA('${escapeHtml(o.id)}')" class="h-11 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs">Kirim WhatsApp</button><button type="button" onclick="window.print()" class="h-11 rounded-xl glass-soft font-bold text-xs">Cetak</button></div>
       </div>`);
