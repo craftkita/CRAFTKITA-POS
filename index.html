@@ -1409,15 +1409,16 @@
         const prod = state.products.find(x => x.id === it.productId);
         const ecomUnit = Number(it.ecomPrice ?? (prod ? prod.price : 0)) || 0;
         const calc = calcShopeeBreakdown(hppUnit, ecomUnit, qty, prod);
-        const ketParts = [c.label, c.olshop || o.olshop, o.note && String(o.note).trim() !== '-' ? String(o.note).trim() : ''].filter(Boolean);
+        const custParts = [c.label, c.olshop || o.olshop].filter(Boolean);
         rows.push({
           No: no++,
           'No Trx': o.id,
+          Cust: custParts.length ? custParts.join(' • ') : '-',
           QTY: qty,
           HPP: calc.hpp,
           'Harga E-Commerce': calc.ecom,
           'Harga Bersih': calc.hargaBersih,
-          Keterangan: ketParts.length ? ketParts.join(' • ') : '-'
+          Laba: calc.labaBersih
         });
       })));
       return rows;
@@ -1435,9 +1436,10 @@
       const sumHpp = rows.reduce((a, r) => a + (Number(r.HPP) || 0), 0);
       const sumEcom = rows.reduce((a, r) => a + (Number(r['Harga E-Commerce']) || 0), 0);
       const sumBersih = rows.reduce((a, r) => a + (Number(r['Harga Bersih']) || 0), 0);
+      const sumLaba = rows.reduce((a, r) => a + (Number(r.Laba) || 0), 0);
       openModal(`<div class="space-y-4"><div class="flex items-center justify-between gap-2"><div><h3 class="font-extrabold text-base">Pratinjau Transaksi</h3><p class="text-[11px] text-slate-500">${escapeHtml(label)} &bull; ${list.length} nota (${rows.length} baris)</p></div><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
-        ${rows.length ? `<div class="overflow-x-auto max-h-[55vh] border border-slate-200/70 dark:border-slate-700/70 rounded-2xl"><table class="w-full min-w-[620px] text-xs text-left whitespace-nowrap"><thead class="bg-sky-50/90 dark:bg-slate-800/90 sticky top-0 text-[11px] uppercase text-slate-500"><tr><th class="px-3 py-2 text-center">QTY</th><th class="px-3 py-2 text-right">HPP</th><th class="px-3 py-2 text-right">Harga E-Commerce</th><th class="px-3 py-2 text-right">Harga Bersih</th><th class="px-3 py-2">Keterangan</th></tr></thead><tbody class="divide-y divide-slate-200/60 dark:divide-slate-700/60">${rows.map(r => `<tr><td class="px-3 py-2 text-center font-bold">${r.QTY}</td><td class="px-3 py-2 text-right">${formatRp(r.HPP)}</td><td class="px-3 py-2 text-right font-semibold">${formatRp(r['Harga E-Commerce'])}</td><td class="px-3 py-2 text-right font-bold text-sky-600">${formatRp(r['Harga Bersih'])}</td><td class="px-3 py-2">${escapeHtml(r.Keterangan)}</td></tr>`).join('')}</tbody><tfoot class="bg-sky-50/70 dark:bg-slate-800/70 font-extrabold border-t-2 border-slate-200 dark:border-slate-700"><tr><td class="px-3 py-2 text-center">${sumQty}</td><td class="px-3 py-2 text-right">${formatRp(sumHpp)}</td><td class="px-3 py-2 text-right">${formatRp(sumEcom)}</td><td class="px-3 py-2 text-right text-sky-600">${formatRp(sumBersih)}</td><td class="px-3 py-2">TOTAL</td></tr></tfoot></table></div>` : `<div class="p-8 text-center text-xs text-slate-500 glass-soft rounded-2xl">Belum ada transaksi pada periode <b>${escapeHtml(label)}</b>.</div>`}
-        <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="closeModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs">Tutup</button><button type="button" onclick="exportOrdersExcel('${escapeHtml(period)}')" class="h-11 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Export (.xlsx)</span></button></div></div>`);
+        ${rows.length ? `<div class="overflow-x-auto max-h-[55vh] border border-slate-200/70 dark:border-slate-700/70 rounded-2xl"><table class="w-full min-w-[700px] text-xs text-left whitespace-nowrap"><thead class="bg-blue-900 text-white sticky top-0 text-[11px] uppercase"><tr><th class="px-3 py-2 text-center">No</th><th class="px-3 py-2">No Trx</th><th class="px-3 py-2">Cust</th><th class="px-3 py-2 text-center">QTY</th><th class="px-3 py-2 text-right">HPP</th><th class="px-3 py-2 text-right">Harga E-Commerce</th><th class="px-3 py-2 text-right">Harga Bersih</th><th class="px-3 py-2 text-right">Laba</th></tr></thead><tbody class="divide-y divide-slate-200/60 dark:divide-slate-700/60">${rows.map(r => `<tr><td class="px-3 py-2 text-center">${r.No}</td><td class="px-3 py-2 font-mono font-semibold">${escapeHtml(r['No Trx'])}</td><td class="px-3 py-2">${escapeHtml(r.Cust)}</td><td class="px-3 py-2 text-center font-bold">${r.QTY}</td><td class="px-3 py-2 text-right">${formatRp(r.HPP)}</td><td class="px-3 py-2 text-right font-semibold">${formatRp(r['Harga E-Commerce'])}</td><td class="px-3 py-2 text-right font-bold text-blue-600">${formatRp(r['Harga Bersih'])}</td><td class="px-3 py-2 text-right font-bold ${r.Laba < 0 ? 'text-rose-500' : 'text-emerald-600'}">${formatRp(r.Laba)}</td></tr>`).join('')}</tbody><tfoot class="bg-orange-50 dark:bg-slate-800/80 font-extrabold border-t-2 border-orange-400"><tr><td colspan="3" class="px-3 py-2 text-center text-blue-900 dark:text-orange-300">TOTAL</td><td class="px-3 py-2 text-center">${sumQty}</td><td class="px-3 py-2 text-right">${formatRp(sumHpp)}</td><td class="px-3 py-2 text-right">${formatRp(sumEcom)}</td><td class="px-3 py-2 text-right text-blue-600">${formatRp(sumBersih)}</td><td class="px-3 py-2 text-right ${sumLaba < 0 ? 'text-rose-500' : 'text-emerald-600'}">${formatRp(sumLaba)}</td></tr></tfoot></table></div>` : `<div class="p-8 text-center text-xs text-slate-500 glass-soft rounded-2xl">Belum ada transaksi pada periode <b>${escapeHtml(label)}</b>.</div>`}
+        <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="closeModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs">Tutup</button><button type="button" onclick="exportOrdersExcel('${escapeHtml(period)}')" class="h-11 rounded-2xl bg-gradient-to-r from-orange-500 to-blue-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Export (.xlsx)</span></button></div></div>`);
     }
     function openPendataanMaterialsModal() {
       const rows = buildMaterialExportRows();
@@ -1488,67 +1490,80 @@
         wb.creator = 'craftkita.id';
         const ws = wb.addWorksheet('Transaksi', { views: [{ showGridLines: true, state: 'frozen', ySplit: 4 }] });
 
-        const headers = ['No', 'No Trx', 'QTY', 'HPP', 'Harga E-Commerce', 'Harga Bersih', 'Keterangan'];
-        const widths = [7, 26, 9, 16, 20, 18, 36];
+        const headers = ['No', 'No Trx', 'Cust', 'QTY', 'HPP', 'Harga E-Commerce', 'Harga Bersih', 'Laba'];
+        const widths = [7, 26, 26, 9, 16, 20, 18, 16];
         ws.columns = headers.map((h, i) => ({ key: h, width: widths[i] }));
 
-        // Title Row
-        ws.mergeCells('A1:G1');
+        // Title Row (Blue Accent)
+        ws.mergeCells('A1:H1');
         const titleCell = ws.getCell('A1');
         titleCell.value = 'DAFTAR TRANSAKSI - CRAFTKITA POS V3.1';
-        titleCell.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FF0F172A' } };
+        titleCell.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FF1E3A8A' } };
         titleCell.alignment = { vertical: 'middle', horizontal: 'left' };
         ws.getRow(1).height = 28;
 
-        // Subtitle Row
-        ws.mergeCells('A2:G2');
+        // Subtitle Row (Orange Bottom Accent)
+        ws.mergeCells('A2:H2');
         const subCell = ws.getCell('A2');
         subCell.value = `Periode Laporan: ${getPeriodLabel(period)} | Dicetak: ${formatPrintTimestamp()}`;
         subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF475569' } };
         subCell.alignment = { vertical: 'middle', horizontal: 'left' };
-        ws.getRow(2).height = 18;
+        subCell.border = { bottom: { style: 'medium', color: { argb: 'FFF97316' } } };
+        ws.getRow(2).height = 20;
 
         // Spacer Row
         ws.getRow(3).height = 8;
 
-        // Header Row (Row 4) - Dark Navy with Bold White Text
+        // Header Row (Row 4) - Royal Blue with Bold White Text & Orange Bottom Border
         const headerRow = ws.getRow(4);
         headerRow.height = 26;
         const thinBorder = {
-          top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-          bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+          top: { style: 'thin', color: { argb: 'FFBFDBFE' } },
+          left: { style: 'thin', color: { argb: 'FFBFDBFE' } },
+          bottom: { style: 'thin', color: { argb: 'FFBFDBFE' } },
+          right: { style: 'thin', color: { argb: 'FFBFDBFE' } }
+        };
+        const headerBorder = {
+          top: { style: 'thin', color: { argb: 'FF1E3A8A' } },
+          left: { style: 'thin', color: { argb: 'FF3B82F6' } },
+          bottom: { style: 'medium', color: { argb: 'FFF97316' } },
+          right: { style: 'thin', color: { argb: 'FF3B82F6' } }
         };
         headers.forEach((h, idx) => {
           const cell = headerRow.getCell(idx + 1);
           cell.value = h.toUpperCase();
           cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx === 7 ? 'FFEA580C' : 'FF1E3A8A' } };
           cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-          cell.border = thinBorder;
+          cell.border = headerBorder;
         });
 
-        // Data Rows
-        let sumQty = 0, sumHpp = 0, sumEcom = 0, sumBersih = 0;
+        // Data Rows (Soft Blue Zebra Striping)
+        let sumQty = 0, sumHpp = 0, sumEcom = 0, sumBersih = 0, sumLaba = 0;
         rows.forEach((r, idx) => {
           const row = ws.getRow(5 + idx);
           row.height = 20;
           const isEven = idx % 2 === 1;
-          const bgArgb = isEven ? 'FFF8FAFC' : 'FFFFFFFF';
+          const bgArgb = isEven ? 'FFEFF6FF' : 'FFFFFFFF';
 
-          const vals = [r.No, r['No Trx'], Number(r.QTY) || 0, Number(r.HPP) || 0, Number(r['Harga E-Commerce']) || 0, Number(r['Harga Bersih']) || 0, r.Keterangan || '-'];
-          sumQty += vals[2]; sumHpp += vals[3]; sumEcom += vals[4]; sumBersih += vals[5];
+          const vals = [r.No, r['No Trx'], r.Cust || '-', Number(r.QTY) || 0, Number(r.HPP) || 0, Number(r['Harga E-Commerce']) || 0, Number(r['Harga Bersih']) || 0, Number(r.Laba) || 0];
+          sumQty += vals[3]; sumHpp += vals[4]; sumEcom += vals[5]; sumBersih += vals[6]; sumLaba += vals[7];
 
           vals.forEach((v, cIdx) => {
             const cell = row.getCell(cIdx + 1);
             cell.value = v;
-            cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF1E293B' }, bold: cIdx === 1 };
+            const isLabaNeg = cIdx === 7 && v < 0;
+            cell.font = {
+              name: 'Calibri',
+              size: 10,
+              color: { argb: isLabaNeg ? 'FFDC2626' : cIdx === 7 ? 'FFC2410C' : cIdx === 1 ? 'FF1E3A8A' : 'FF1E293B' },
+              bold: cIdx === 1 || cIdx === 7
+            };
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
             cell.border = thinBorder;
-            if (cIdx === 0 || cIdx === 1 || cIdx === 2) {
+            if (cIdx === 0 || cIdx === 1 || cIdx === 3) {
               cell.alignment = { vertical: 'middle', horizontal: 'center' };
-            } else if (cIdx === 3 || cIdx === 4 || cIdx === 5) {
+            } else if (cIdx >= 4 && cIdx <= 7) {
               cell.alignment = { vertical: 'middle', horizontal: 'right' };
               cell.numFmt = '#,##0';
             } else {
@@ -1557,25 +1572,25 @@
           });
         });
 
-        // Summary / Total Row
+        // Summary / Total Row (Soft Orange Fill + Blue & Orange Borders)
         const totalRowIdx = 5 + rows.length;
         const totalRow = ws.getRow(totalRowIdx);
         totalRow.height = 24;
         const totalBorder = {
-          top: { style: 'medium', color: { argb: 'FF0F172A' } },
-          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-          bottom: { style: 'double', color: { argb: 'FF0F172A' } },
-          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+          top: { style: 'medium', color: { argb: 'FFF97316' } },
+          left: { style: 'thin', color: { argb: 'FFFDBA74' } },
+          bottom: { style: 'double', color: { argb: 'FF1E3A8A' } },
+          right: { style: 'thin', color: { argb: 'FFFDBA74' } }
         };
-        const totalVals = ['', 'TOTAL', sumQty, sumHpp, sumEcom, sumBersih, ''];
+        const totalVals = ['', 'TOTAL', '', sumQty, sumHpp, sumEcom, sumBersih, sumLaba];
         totalVals.forEach((v, cIdx) => {
           const cell = totalRow.getCell(cIdx + 1);
           cell.value = v;
-          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: cIdx === 7 ? 'FFC2410C' : 'FF1E3A8A' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFEDD5' } };
           cell.border = totalBorder;
-          if (cIdx === 1 || cIdx === 2) cell.alignment = { vertical: 'middle', horizontal: 'center' };
-          else if (cIdx >= 3 && cIdx <= 5) {
+          if (cIdx === 1 || cIdx === 3) cell.alignment = { vertical: 'middle', horizontal: 'center' };
+          else if (cIdx >= 4 && cIdx <= 7) {
             cell.alignment = { vertical: 'middle', horizontal: 'right' };
             cell.numFmt = '#,##0';
           } else {
@@ -1583,7 +1598,7 @@
           }
         });
 
-        ws.autoFilter = { from: 'A4', to: `G${4 + rows.length}` };
+        ws.autoFilter = { from: 'A4', to: `H${4 + rows.length}` };
         await downloadStyledWorkbook(wb, `craftkita-transaksi-${period}-${todayISO()}.xlsx`);
         showToast('File Excel transaksi berhasil diunduh!', 'success');
       } catch (err) {
@@ -1614,41 +1629,48 @@
         const widths = [7, 12, 30, 20, 11, 14, 14, 12, 15, 28];
         ws.columns = headers.map((h, i) => ({ key: h, width: widths[i] }));
 
-        // Title Row
+        // Title Row (Blue Accent)
         ws.mergeCells('A1:J1');
         const titleCell = ws.getCell('A1');
         titleCell.value = 'DAFTAR BAHAN & PACKING - CRAFTKITA POS V3.1';
-        titleCell.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FF0F172A' } };
+        titleCell.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FF1E3A8A' } };
         titleCell.alignment = { vertical: 'middle', horizontal: 'left' };
         ws.getRow(1).height = 28;
 
-        // Subtitle Row
+        // Subtitle Row (Orange Bottom Accent)
         ws.mergeCells('A2:J2');
         const subCell = ws.getCell('A2');
         subCell.value = `Total Item: ${rows.length} bahan | Dicetak: ${formatPrintTimestamp()}`;
         subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF475569' } };
         subCell.alignment = { vertical: 'middle', horizontal: 'left' };
-        ws.getRow(2).height = 18;
+        subCell.border = { bottom: { style: 'medium', color: { argb: 'FFF97316' } } };
+        ws.getRow(2).height = 20;
 
         // Spacer Row
         ws.getRow(3).height = 8;
 
-        // Header Row (Row 4) - Dark Navy with Bold White Text
+        // Header Row (Row 4) - Royal Blue with Bold White Text & Orange Bottom Border
         const headerRow = ws.getRow(4);
         headerRow.height = 26;
         const thinBorder = {
-          top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-          bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+          top: { style: 'thin', color: { argb: 'FFBFDBFE' } },
+          left: { style: 'thin', color: { argb: 'FFBFDBFE' } },
+          bottom: { style: 'thin', color: { argb: 'FFBFDBFE' } },
+          right: { style: 'thin', color: { argb: 'FFBFDBFE' } }
+        };
+        const headerBorder = {
+          top: { style: 'thin', color: { argb: 'FF1E3A8A' } },
+          left: { style: 'thin', color: { argb: 'FF3B82F6' } },
+          bottom: { style: 'medium', color: { argb: 'FFF97316' } },
+          right: { style: 'thin', color: { argb: 'FF3B82F6' } }
         };
         headers.forEach((h, idx) => {
           const cell = headerRow.getCell(idx + 1);
           cell.value = h.toUpperCase();
           cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx === 7 ? 'FFEA580C' : 'FF1E3A8A' } };
           cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-          cell.border = thinBorder;
+          cell.border = headerBorder;
         });
 
         // Data Rows
