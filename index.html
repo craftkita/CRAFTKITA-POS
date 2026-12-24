@@ -43,6 +43,8 @@
       background: var(--bg-light);
       color: #0f172a;
       min-height: 100vh;
+      font-weight: 600;
+      -webkit-font-smoothing: antialiased;
     }
     html.dark body {
       background: var(--bg-dark);
@@ -1790,7 +1792,7 @@
           ${(o.customers || []).map(g => `<div class="pt-2 border-t border-dashed text-xs space-y-1"><div class="font-bold">${escapeHtml(g.label)}</div>${(g.items || []).map(it => `<div class="flex justify-between"><span>${escapeHtml(it.name)} (${it.qty}x)</span><span class="font-semibold">${formatRp(getItemHpp(it) * it.qty)}</span></div>`).join('')}</div>`).join('')}
           <div class="pt-2 border-t border-dashed flex justify-between font-extrabold"><span>Grand Total</span><span class="text-sky-600">${formatRp(o.grandTotal)}</span></div>
         </div>
-        <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="copyOrderWA('${escapeHtml(o.id)}')" class="h-11 rounded-xl bg-emerald-500 text-white font-bold text-xs">Salin WhatsApp</button><button type="button" onclick="window.print()" class="h-11 rounded-xl glass-soft font-bold text-xs">Cetak</button></div>
+        <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="copyOrderWA('${escapeHtml(o.id)}')" class="h-11 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs">Kirim WhatsApp</button><button type="button" onclick="window.print()" class="h-11 rounded-xl glass-soft font-bold text-xs">Cetak</button></div>
       </div>`);
     }
     function copyOrderWA(id) {
@@ -1798,7 +1800,11 @@
       const lines = [`*${state.settings.storeName}*`, `No. Trx: ${o.id}`, `Tanggal: ${formatDateShort(o.date)}`, `Platform: ${o.olshop}`, '----------------'];
       (o.customers || []).forEach(g => { lines.push(`*${g.label}*`); (g.items || []).forEach(it => lines.push(`• ${it.name} (${it.qty}x) = ${formatRp(getItemHpp(it) * it.qty)}`)); });
       lines.push('----------------', `*GRAND TOTAL: ${formatRp(o.grandTotal)}*`);
-      try { const ta = document.createElement('textarea'); ta.value = lines.join('\n'); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); showToast('Struk disalin!', 'success'); } catch (e) {}
+      const text = lines.join('\n');
+      const waNumber = '628989991912';
+      const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      showToast('Membuka WhatsApp ke 08989991912...', 'success');
     }
 
     // ==================== ARUS KAS ====================
