@@ -310,7 +310,7 @@
     const DEFAULT_DB_RESET_PIN = '9999';
     const OLSHOPS = ['Shopee', 'Tokopedia', 'TikTok Shop', 'WhatsApp', 'Instagram', 'Offline'];
     const CATEGORIES = ['Aksesoris', 'Digital', 'Percetakan', 'Handmade', 'Lainnya'];
-    const DEFAULT_MATERIAL_CATEGORIES = ['Packing', 'Bahan Ganci', 'Bahan Stiker', 'Aksesoris Custom'];
+    const DEFAULT_MATERIAL_CATEGORIES = ['Packing', 'Bahan Ganci', 'Bahan Stiker', 'Aksesoris Custom', 'Consumable'];
     const MATERIAL_UNITS = ['pcs', 'pack', 'roll', 'lembar', 'meter', 'set', 'dus', 'ikat'];
     const ADMIN_ONLY_PAGES = ['products', 'orders', 'cashflow', 'settings'];
 
@@ -661,6 +661,7 @@
         case 'Bahan Ganci': return 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300';
         case 'Bahan Stiker': return 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300';
         case 'Aksesoris Custom': return 'bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300';
+        case 'Consumable': return 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300';
         default: return 'bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300';
       }
     }
@@ -677,7 +678,9 @@
         { id: 'M-005', name: 'Thank You Card', category: 'Packing', unit: 'pcs', stock: 180, minStock: 50, note: 'Box Kartu' },
         { id: 'M-006', name: 'Kardus Packing Kecil', category: 'Packing', unit: 'pcs', stock: 15, minStock: 20, note: 'Ukuran 15x10x5cm' },
         { id: 'M-007', name: 'Akrilik Polos Ganci 4mm', category: 'Bahan Ganci', unit: 'pcs', stock: 45, minStock: 20, note: 'Rak Bahan Custom' },
-        { id: 'M-008', name: 'Ring Ganci Putar', category: 'Bahan Ganci', unit: 'pcs', stock: 18, minStock: 25, note: 'Toples Kecil A' }
+        { id: 'M-008', name: 'Ring Ganci Putar', category: 'Bahan Ganci', unit: 'pcs', stock: 18, minStock: 25, note: 'Toples Kecil A' },
+        { id: 'M-009', name: 'Tinta Refill Suntik CMY', category: 'Consumable', unit: 'set', stock: 3, minStock: 1, note: 'Refill Printer Canon PIXMA TS307' },
+        { id: 'M-010', name: 'Tinta Refill Suntik K Black', category: 'Consumable', unit: 'pcs', stock: 3, minStock: 1, note: 'Refill Printer Canon PIXMA TS307' }
       ];
     }
     function createDemoState() {
@@ -721,6 +724,12 @@
         minStock: Number.isFinite(Number(m.minStock)) ? Math.max(0, Math.round(Number(m.minStock))) : 5,
         note: String(m.note || '')
       })) : demo.materials;
+      if (!materials.some(m => String(m.name || '').toLowerCase().includes('tinta refill suntik cmy'))) {
+        materials.push({ id: 'M-009', name: 'Tinta Refill Suntik CMY', category: 'Consumable', unit: 'set', stock: 3, minStock: 1, note: 'Refill Printer Canon PIXMA TS307' });
+      }
+      if (!materials.some(m => String(m.name || '').toLowerCase().includes('tinta refill suntik k black'))) {
+        materials.push({ id: 'M-010', name: 'Tinta Refill Suntik K Black', category: 'Consumable', unit: 'pcs', stock: 3, minStock: 1, note: 'Refill Printer Canon PIXMA TS307' });
+      }
       const savedMatCats = Array.isArray(raw.materialCategories) ? raw.materialCategories.map(c => String(c).trim()).filter(Boolean) : [];
       const materialCategories = Array.from(new Set([...DEFAULT_MATERIAL_CATEGORIES, ...savedMatCats, ...materials.map(m => m.category)]));
       const orders = Array.isArray(raw.orders) ? raw.orders.map(o => {
@@ -1456,7 +1465,13 @@
       ensureOpnameDraft();
       const cats = ['Semua', ...getAllMaterialCategories()];
       const q = ui.opnameSearch.trim().toLowerCase();
-      const filtered = state.materials.filter(m => !q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q));
+      const groupFilter = ui.opnameCategory || 'Semua';
+      const filtered = state.materials.filter(m => {
+        const matchSearch = !q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q);
+        const isConsumable = String(m.category || '').toLowerCase() === 'consumable';
+        const matchGroup = groupFilter === 'Semua' ? true : groupFilter === 'Consumable' ? isConsumable : !isConsumable;
+        return matchSearch && matchGroup;
+      });
       main.innerHTML = `<div class="space-y-4 animate-fade">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Stock Opname Bahan &amp; Packing</h2><p class="text-xs text-slate-500">Hitung stok, cetak label QR, dan scan QR untuk pengurangan stok otomatis.</p></div>
@@ -1467,14 +1482,16 @@
         </div>
         <div class="glass rounded-2xl p-3 space-y-2.5">
           <input type="search" value="${escapeHtml(ui.opnameSearch)}" oninput="ui.opnameSearch=this.value; renderOpnamePage(document.getElementById('main-content'));" placeholder="Cari ID atau nama bahan..." class="w-full h-10 px-4 rounded-xl bg-white/85 dark:bg-slate-900/75 border border-sky-100 dark:border-slate-700 text-sm" />
-          
+          <div class="flex flex-wrap gap-1.5">
+            ${['Semua', 'Bahan', 'Consumable'].map(tab => `<button type="button" onclick="ui.opnameCategory='${tab}'; renderOpnamePage(document.getElementById('main-content'));" class="h-8 px-3 rounded-xl text-xs font-bold transition ${groupFilter === tab ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-sm' : 'glass-soft text-slate-600 dark:text-slate-300'}">${tab}</button>`).join('')}
+          </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           ${filtered.map(m => {
             const phys = Number(ui.opnameDraft[m.id] ?? m.stock);
             const diff = phys - m.stock;
             return `<div class="glass rounded-2xl p-3.5 space-y-2.5">
-              <div class="flex justify-between items-start gap-2"><div><span class="text-[10px] font-mono font-bold text-slate-400">${escapeHtml(m.id)}</span> <h4 class="font-bold text-sm mt-1">${escapeHtml(m.name)}</h4><p class="text-[11px] text-slate-500">Min: ${m.minStock} ${escapeHtml(m.unit)} &bull; ${escapeHtml(m.note || '-')}</p></div>
+              <div class="flex justify-between items-start gap-2"><div><span class="text-[10px] font-mono font-bold text-slate-400">${escapeHtml(m.id)}</span><span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${getMaterialCategoryBadgeClass(m.category)}">${escapeHtml(m.category || 'Packing')}</span> <h4 class="font-bold text-sm mt-1">${escapeHtml(m.name)}</h4><p class="text-[11px] text-slate-500">Min: ${m.minStock} ${escapeHtml(m.unit)} &bull; ${escapeHtml(m.note || '-')}</p></div>
               <div class="flex gap-1"><button type="button" onclick="openQRGeneratorModal('${escapeHtml(m.id)}')" class="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-500/15 flex items-center justify-center text-sky-600">${icon('qr', 'w-3.5 h-3.5')}</button><button type="button" onclick="openMaterialModal('${escapeHtml(m.id)}')" class="w-8 h-8 rounded-lg glass-soft flex items-center justify-center text-sky-600">${icon('edit', 'w-3.5 h-3.5')}</button></div></div>
               <div class="flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-xs">
                 <span>Sistem: <b>${m.stock} ${escapeHtml(m.unit)}</b></span>
@@ -1492,6 +1509,7 @@
       openModal(`<div class="space-y-4"><div class="flex items-center justify-between"><h3 class="font-extrabold text-base">${m ? 'Edit Bahan' : 'Tambah Bahan'}</h3><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
         <form onsubmit="saveMaterialForm(event, '${escapeHtml(m ? m.id : '')}')" class="space-y-3">
           <div><label class="block text-xs font-semibold mb-1">Nama Bahan</label><input id="mf-name" required value="${escapeHtml(m ? m.name : '')}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Kategori</label><select id="mf-category" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm">${getAllMaterialCategories().map(c => `<option value="${escapeHtml(c)}" ${m && m.category === c ? 'selected' : (!m && ui.opnameCategory === 'Consumable' && c === 'Consumable' ? 'selected' : '')}>${escapeHtml(c)}</option>`).join('')}</select></div>
           <div><label class="block text-xs font-semibold mb-1">Satuan</label><select id="mf-unit" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm">${MATERIAL_UNITS.map(u => `<option value="${u}" ${m && m.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div>
           <div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold mb-1">Stok</label><input id="mf-stock" type="number" min="0" required value="${m ? m.stock : 0}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div><div><label class="block text-xs font-semibold mb-1">Min Stok</label><input id="mf-min" type="number" min="0" required value="${m ? m.minStock : 5}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div></div>
           <div><label class="block text-xs font-semibold mb-1">Lokasi / Catatan</label><input id="mf-note" value="${escapeHtml(m ? m.note : '')}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div>
@@ -1503,7 +1521,7 @@
       const existing = id ? state.materials.find(x => x.id === id) : null;
       const d = {
         name: document.getElementById('mf-name').value.trim(),
-        category: existing ? (existing.category || 'Packing') : 'Packing',
+        category: document.getElementById('mf-category')?.value || (existing ? existing.category : 'Packing'),
         unit: document.getElementById('mf-unit').value,
         stock: Math.max(0, Math.round(Number(document.getElementById('mf-stock').value) || 0)),
         minStock: Math.max(0, Math.round(Number(document.getElementById('mf-min').value) || 0)),
