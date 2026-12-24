@@ -1429,9 +1429,10 @@
 
     function saveProductForm(e, id) {
       e.preventDefault();
+      const existing = id ? state.products.find(x => x.id === id) : null;
       const data = {
         name: document.getElementById('pf-name').value.trim(),
-        category: p ? (p.category || '') : '',
+        category: existing ? (existing.category || 'Lainnya') : 'Lainnya',
         stock: Math.max(0, Math.round(Number(document.getElementById('pf-stock').value) || 0)),
         hpp: Math.max(0, Number(document.getElementById('pf-hpp').value) || 0),
         price: Math.max(0, Number(document.getElementById('pf-price').value) || 0),
@@ -1440,7 +1441,7 @@
         feeService: Math.max(0, Math.round(Number(document.getElementById('pf-fee-service').value) || 0)),
         feeTax: Math.max(0, Math.round(Number(document.getElementById('pf-fee-tax').value) || 0))
       };
-      if (id) { Object.assign(state.products.find(x => x.id === id) || {}, data); showToast('Produk diperbarui', 'success'); }
+      if (existing) { Object.assign(existing, data); showToast('Produk diperbarui', 'success'); }
       else { state.products.push(Object.assign({ id: uid('P') }, data)); showToast('Produk ditambahkan', 'success'); }
       saveState(); closeModal(); renderPage();
     }
@@ -1499,8 +1500,16 @@
     }
     function saveMaterialForm(e, id) {
       e.preventDefault();
-      const d = { name: document.getElementById('mf-name').value.trim(), category: m ? (m.category || '') : '', unit: document.getElementById('mf-unit').value, stock: Math.max(0, Math.round(Number(document.getElementById('mf-stock').value) || 0)), minStock: Math.max(0, Math.round(Number(document.getElementById('mf-min').value) || 0)), note: document.getElementById('mf-note').value.trim() };
-      if (id) { Object.assign(state.materials.find(x => x.id === id) || {}, d); ui.opnameDraft[id] = d.stock; showToast('Bahan diperbarui', 'success'); }
+      const existing = id ? state.materials.find(x => x.id === id) : null;
+      const d = {
+        name: document.getElementById('mf-name').value.trim(),
+        category: existing ? (existing.category || 'Packing') : 'Packing',
+        unit: document.getElementById('mf-unit').value,
+        stock: Math.max(0, Math.round(Number(document.getElementById('mf-stock').value) || 0)),
+        minStock: Math.max(0, Math.round(Number(document.getElementById('mf-min').value) || 0)),
+        note: document.getElementById('mf-note').value.trim()
+      };
+      if (existing) { Object.assign(existing, d); ui.opnameDraft[id] = d.stock; showToast('Bahan diperbarui', 'success'); }
       else { const nid = uid('M'); state.materials.push(Object.assign({ id: nid }, d)); ui.opnameDraft[nid] = d.stock; showToast('Bahan ditambahkan', 'success'); }
       saveState(); closeModal(); renderOpnamePage(document.getElementById('main-content'));
     }
