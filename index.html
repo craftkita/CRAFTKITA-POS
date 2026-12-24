@@ -714,7 +714,7 @@
         feeService: Number.isFinite(Number(p.feeService)) ? Math.max(0, Math.round(Number(p.feeService))) : 0,
         feeTax: Number.isFinite(Number(p.feeTax)) ? Math.max(0, Math.round(Number(p.feeTax))) : 0
       })) : demo.products;
-      const materials = Array.isArray(raw.materials) && raw.materials.length ? raw.materials.map(m => ({
+      const materials = Array.isArray(raw.materials) ? raw.materials.map(m => ({
         id: String(m.id || uid('M')), name: String(m.name || 'Bahan'), category: String(m.category || 'Packing'),
         unit: String(m.unit || 'pcs'),
         stock: Number.isFinite(Number(m.stock)) ? Math.max(0, Math.round(Number(m.stock))) : 0,
