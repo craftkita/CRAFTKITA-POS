@@ -1552,7 +1552,6 @@
         minStock: Math.max(0, Math.round(Number(document.getElementById('mf-min').value) || 0)),
         note: document.getElementById('mf-note').value.trim()
       };
-      // Harga per pack & isi per pack hanya bisa diubah di sesi Admin
       const price = isAdminLoggedIn
         ? Math.max(0, Number(document.getElementById('mf-price')?.value) || 0)
         : (existing ? (Number(existing.price) || 0) : 0);
@@ -1620,7 +1619,6 @@
       const packQty = isAdminLoggedIn && packEl ? Math.max(1, Math.round(Number(packEl.value) || 1)) : 1;
       const el = document.getElementById('rf-preview');
       if (!el) return;
-      // Ambil nilai tersimpan jika bukan admin
       const modalForm = document.querySelector('#modal-panel form');
       const onsubmitAttr = modalForm ? modalForm.getAttribute('onsubmit') || '' : '';
       const matchId = onsubmitAttr.match(/saveRestockMaterialForm\(event,\s*'([^']+)'\)/);
@@ -1637,7 +1635,6 @@
       const m = state.materials.find(x => x.id === id);
       if (!m) return;
       const packs = Math.max(1, Math.round(Number(document.getElementById('rf-qty').value) || 1));
-      // Harga per pack & isi per pack hanya bisa diubah di sesi Admin
       const packPrice = isAdminLoggedIn
         ? Math.max(0, Number(document.getElementById('rf-price')?.value) || 0)
         : (Number(m.price) || 0);
@@ -1760,7 +1757,26 @@
       ensureOpnameDraft();
       return state.materials.map((m, idx) => {
         const phys = Number(ui.opnameDraft[m.id] ?? m.stock);
-        return { No: idx + 1, ID: m.id, 'Nama Bahan': m.name, Satuan: m.unit, 'Stok Sistem': m.stock, 'Stok Fisik': phys, Selisih: phys - m.stock, 'Stok Minimum': m.minStock, Keterangan: (m.note && String(m.note).trim()) ? String(m.note).trim() : '-' };
+        const packPrice = Math.max(0, Number(m.price) || 0);
+        const packQty = Math.max(1, Number(m.packQty) || 1);
+        const unitCost = packPrice / packQty;
+        const stockValue = Math.round(m.stock * unitCost);
+        return {
+          No: idx + 1,
+          ID: m.id,
+          'Nama Bahan': m.name,
+          Kategori: m.category || 'Packing',
+          Satuan: m.unit,
+          'Stok Sistem': m.stock,
+          'Stok Fisik': phys,
+          Selisih: phys - m.stock,
+          'Stok Minimum': m.minStock,
+          'Harga / Pack': packPrice,
+          'Isi / Pack': packQty,
+          'Harga / pcs': unitCost,
+          'Nilai Stok': stockValue,
+          Keterangan: (m.note && String(m.note).trim()) ? String(m.note).trim() : '-'
+        };
       });
     }
     function openPendataanOrdersModal(period) {
@@ -1776,8 +1792,9 @@
     }
     function openPendataanMaterialsModal() {
       const rows = buildMaterialExportRows();
-      openModal(`<div class="space-y-4"><div class="flex items-center justify-between gap-2"><div><h3 class="font-extrabold text-base">Pratinjau Bahan &amp; Packing</h3><p class="text-[11px] text-slate-500">${rows.length} item tercatat</p></div><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
-        <div class="overflow-x-auto max-h-[55vh] border border-slate-200/70 dark:border-slate-700/70 rounded-2xl"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="bg-sky-50/90 dark:bg-slate-800/90 sticky top-0 text-[11px] uppercase text-slate-500"><tr><th class="px-3 py-2">No</th><th class="px-3 py-2">ID</th><th class="px-3 py-2">Nama Bahan</th><th class="px-3 py-2 text-center">Sistem</th><th class="px-3 py-2 text-center">Fisik</th><th class="px-3 py-2 text-center">Selisih</th><th class="px-3 py-2">Keterangan</th></tr></thead><tbody class="divide-y divide-slate-200/60 dark:divide-slate-700/60">${rows.map(r => `<tr><td class="px-3 py-2">${r.No}</td><td class="px-3 py-2 font-mono font-bold">${escapeHtml(r.ID)}</td><td class="px-3 py-2 font-semibold">${escapeHtml(r['Nama Bahan'])}</td><td class="px-3 py-2 text-center">${r['Stok Sistem']}</td><td class="px-3 py-2 text-center font-bold">${r['Stok Fisik']}</td><td class="px-3 py-2 text-center font-bold ${r.Selisih < 0 ? 'text-rose-500' : r.Selisih > 0 ? 'text-emerald-600' : ''}">${r.Selisih}</td><td class="px-3 py-2">${escapeHtml(r.Keterangan)}</td></tr>`).join('')}</tbody></table></div>
+      const sumNilai = rows.reduce((a, r) => a + (Number(r['Nilai Stok']) || 0), 0);
+      openModal(`<div class="space-y-4"><div class="flex items-center justify-between gap-2"><div><h3 class="font-extrabold text-base">Pratinjau Bahan &amp; Packing</h3><p class="text-[11px] text-slate-500">${rows.length} item tercatat &bull; Total Nilai Stok: <b class="text-sky-600">${formatRp(sumNilai)}</b></p></div><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
+        <div class="overflow-x-auto max-h-[55vh] border border-slate-200/70 dark:border-slate-700/70 rounded-2xl"><table class="w-full min-w-[820px] text-xs text-left whitespace-nowrap"><thead class="bg-sky-50/90 dark:bg-slate-800/90 sticky top-0 text-[11px] uppercase text-slate-500"><tr><th class="px-3 py-2">No</th><th class="px-3 py-2">ID</th><th class="px-3 py-2">Nama Bahan</th><th class="px-3 py-2">Kategori</th><th class="px-3 py-2 text-center">Sistem</th><th class="px-3 py-2 text-center">Fisik</th><th class="px-3 py-2 text-center">Selisih</th><th class="px-3 py-2 text-right">Harga/Pack</th><th class="px-3 py-2 text-center">Isi/Pack</th><th class="px-3 py-2 text-right">Harga/pcs</th><th class="px-3 py-2 text-right">Nilai Stok</th><th class="px-3 py-2">Keterangan</th></tr></thead><tbody class="divide-y divide-slate-200/60 dark:divide-slate-700/60">${rows.map(r => `<tr><td class="px-3 py-2">${r.No}</td><td class="px-3 py-2 font-mono font-bold">${escapeHtml(r.ID)}</td><td class="px-3 py-2 font-semibold">${escapeHtml(r['Nama Bahan'])}</td><td class="px-3 py-2">${escapeHtml(r.Kategori)}</td><td class="px-3 py-2 text-center">${r['Stok Sistem']}</td><td class="px-3 py-2 text-center font-bold">${r['Stok Fisik']}</td><td class="px-3 py-2 text-center font-bold ${r.Selisih < 0 ? 'text-rose-500' : r.Selisih > 0 ? 'text-emerald-600' : ''}">${r.Selisih}</td><td class="px-3 py-2 text-right">${formatRp(r['Harga / Pack'])}</td><td class="px-3 py-2 text-center">${r['Isi / Pack']}</td><td class="px-3 py-2 text-right text-sky-600 font-semibold">${formatRp(r['Harga / pcs'])}</td><td class="px-3 py-2 text-right font-bold">${formatRp(r['Nilai Stok'])}</td><td class="px-3 py-2">${escapeHtml(r.Keterangan)}</td></tr>`).join('')}</tbody><tfoot class="bg-sky-50/80 dark:bg-slate-800/80 font-extrabold border-t border-sky-200 dark:border-slate-700"><tr><td colspan="10" class="px-3 py-2 text-right">TOTAL NILAI STOK</td><td class="px-3 py-2 text-right text-sky-600">${formatRp(sumNilai)}</td><td></td></tr></tfoot></table></div>
         <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="closeModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs">Tutup</button><button type="button" onclick="exportPackingMaterialsExcel()" class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Export (.xlsx)</span></button></div></div>`);
     }
     function formatPrintTimestamp() {
@@ -1952,18 +1969,18 @@
         wb.creator = 'craftkita.id';
         const ws = wb.addWorksheet('Bahan Packing', { views: [{ showGridLines: true, state: 'frozen', ySplit: 4 }] });
 
-        const headers = ['No', 'ID', 'Nama Bahan', 'Satuan', 'Stok Sistem', 'Stok Fisik', 'Selisih', 'Stok Minimum', 'Keterangan'];
-        const widths = [7, 12, 32, 11, 14, 14, 12, 15, 28];
+        const headers = ['No', 'ID', 'Nama Bahan', 'Kategori', 'Satuan', 'Stok Sistem', 'Stok Fisik', 'Selisih', 'Stok Minimum', 'Harga / Pack', 'Isi / Pack', 'Harga / pcs', 'Nilai Stok', 'Keterangan'];
+        const widths = [7, 12, 30, 16, 10, 13, 13, 11, 14, 15, 12, 14, 16, 28];
         ws.columns = headers.map((h, i) => ({ key: h, width: widths[i] }));
 
-        ws.mergeCells('A1:I1');
+        ws.mergeCells('A1:N1');
         const titleCell = ws.getCell('A1');
         titleCell.value = 'DAFTAR BAHAN & PACKING - CRAFTKITA POS V3.1';
         titleCell.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FF1E3A8A' } };
         titleCell.alignment = { vertical: 'middle', horizontal: 'left' };
         ws.getRow(1).height = 28;
 
-        ws.mergeCells('A2:I2');
+        ws.mergeCells('A2:N2');
         const subCell = ws.getCell('A2');
         subCell.value = `Total Item: ${rows.length} bahan | Dicetak: ${formatPrintTimestamp()}`;
         subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF475569' } };
@@ -1996,15 +2013,20 @@
           cell.border = headerBorder;
         });
 
-        let sumSys = 0, sumPhys = 0, sumDiff = 0;
+        let sumSys = 0, sumPhys = 0, sumDiff = 0, sumNilai = 0;
         rows.forEach((r, idx) => {
           const row = ws.getRow(5 + idx);
           row.height = 20;
           const isEven = idx % 2 === 1;
           const bgArgb = isEven ? 'FFF8FAFC' : 'FFFFFFFF';
 
-          const vals = [r.No, r.ID, r['Nama Bahan'], r.Satuan, Number(r['Stok Sistem']) || 0, Number(r['Stok Fisik']) || 0, Number(r.Selisih) || 0, Number(r['Stok Minimum']) || 0, r.Keterangan || '-'];
-          sumSys += vals[4]; sumPhys += vals[5]; sumDiff += vals[6];
+          const vals = [
+            r.No, r.ID, r['Nama Bahan'], r.Kategori || 'Packing', r.Satuan,
+            Number(r['Stok Sistem']) || 0, Number(r['Stok Fisik']) || 0, Number(r.Selisih) || 0,
+            Number(r['Stok Minimum']) || 0, Number(r['Harga / Pack']) || 0, Number(r['Isi / Pack']) || 1,
+            Number(r['Harga / pcs']) || 0, Number(r['Nilai Stok']) || 0, r.Keterangan || '-'
+          ];
+          sumSys += vals[5]; sumPhys += vals[6]; sumDiff += vals[7]; sumNilai += vals[12];
 
           vals.forEach((v, cIdx) => {
             const cell = row.getCell(cIdx + 1);
@@ -2014,14 +2036,17 @@
             cell.font = {
               name: 'Calibri',
               size: 10,
-              bold: cIdx === 1 || cIdx === 6 || cIdx === 7,
-              color: { argb: isNeg ? 'FFDC2626' : isPos ? 'FF059669' : 'FF1E293B' }
+              bold: cIdx === 1 || cIdx === 7 || cIdx === 12,
+              color: { argb: isNeg ? 'FFDC2626' : isPos ? 'FF059669' : cIdx === 11 ? 'FF0284C7' : 'FF1E293B' }
             };
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
             cell.border = thinBorder;
-            if (cIdx === 0 || cIdx === 1 || cIdx === 3 || (cIdx >= 4 && cIdx <= 7)) {
+            if (cIdx === 0 || cIdx === 1 || cIdx === 4 || (cIdx >= 5 && cIdx <= 8) || cIdx === 10) {
               cell.alignment = { vertical: 'middle', horizontal: 'center' };
-              if (cIdx >= 4 && cIdx <= 7) cell.numFmt = '#,##0';
+              if ((cIdx >= 5 && cIdx <= 8) || cIdx === 10) cell.numFmt = '#,##0';
+            } else if (cIdx === 9 || cIdx === 11 || cIdx === 12) {
+              cell.alignment = { vertical: 'middle', horizontal: 'right' };
+              cell.numFmt = '#,##0';
             } else {
               cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
             }
@@ -2037,22 +2062,25 @@
           bottom: { style: 'double', color: { argb: 'FF0F172A' } },
           right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
         };
-        const totalVals = ['', '', 'TOTAL KESELURUHAN', '', sumSys, sumPhys, sumDiff, '', ''];
+        const totalVals = ['', '', 'TOTAL KESELURUHAN', '', '', sumSys, sumPhys, sumDiff, '', '', '', '', sumNilai, ''];
         totalVals.forEach((v, cIdx) => {
           const cell = totalRow.getCell(cIdx + 1);
           cell.value = v;
-          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: cIdx === 12 ? 'FF0284C7' : 'FF0F172A' } };
           cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
           cell.border = totalBorder;
-          if (cIdx >= 4 && cIdx <= 6) {
+          if (cIdx >= 5 && cIdx <= 7) {
             cell.alignment = { vertical: 'middle', horizontal: 'center' };
+            cell.numFmt = '#,##0';
+          } else if (cIdx === 12) {
+            cell.alignment = { vertical: 'middle', horizontal: 'right' };
             cell.numFmt = '#,##0';
           } else {
             cell.alignment = { vertical: 'middle', horizontal: 'left' };
           }
         });
 
-        ws.autoFilter = { from: 'A4', to: `I${4 + rows.length}` };
+        ws.autoFilter = { from: 'A4', to: `N${4 + rows.length}` };
         await downloadStyledWorkbook(wb, `craftkita-bahan-packing-${todayISO()}.xlsx`);
         showToast('File Excel bahan packing berhasil diunduh!', 'success');
       } catch (err) {
@@ -2079,7 +2107,7 @@
           </div>
           <div class="glass rounded-3xl p-5 space-y-4">
             <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400 flex items-center justify-center shrink-0">${icon('clipboard', 'w-5 h-5')}</div><div><h3 class="font-extrabold text-sm sm:text-base">Penggunaan Bahan &amp; Packing</h3><p class="text-[11px] text-slate-500">${state.materials.length} item &bull; ${state.opnameHistory.length} riwayat opname/QR</p></div></div>
-            <div class="p-3 rounded-xl glass-soft text-xs text-slate-600 dark:text-slate-300">Mencakup kolom ID, Nama Bahan, Satuan, Stok Sistem, Stok Fisik, Selisih, dan Keterangan.</div>
+            <div class="p-3 rounded-xl glass-soft text-xs text-slate-600 dark:text-slate-300">Mencakup kolom ID, Nama Bahan, Kategori, Satuan, Stok Sistem, Stok Fisik, Selisih, Harga/Pack, Isi/Pack, Harga/pcs, Nilai Stok, dan Keterangan.</div>
             <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="openPendataanMaterialsModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs flex items-center justify-center gap-1.5">${icon('eye', 'w-4 h-4')}<span>Lihat</span></button><button type="button" onclick="exportPackingMaterialsExcel()" class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Export (.xlsx)</span></button></div>
           </div>
         </div>
@@ -2713,97 +2741,82 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Layout Program</h2>
-              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">A4 Portrait (210 × 297 mm) &bull; Canon PIXMA TS307</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Susun Polaroid 2R &amp; Ganci pada kertas A4 (210×297 mm · 300 DPI) untuk cetak Canon PRINT.</p>
             </div>
-            <div class="flex items-center gap-2">
-              <span class="px-2.5 py-1 rounded-full glass-soft text-[11px] font-semibold text-slate-600 dark:text-slate-300">A4 &bull; 300 DPI</span>
-              <span id="lp-count-badge" class="px-3 py-1 rounded-full bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold shadow-sm">${lpState.slots.length} pcs</span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold glass text-sky-700 dark:text-sky-300">A4 · 300 DPI</span>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-5 glass rounded-3xl p-4 space-y-4">
+              <div class="space-y-2">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">1. Pilih Produk</label>
+                <div class="grid grid-cols-3 gap-2">
+                  ${presets.map(p => {
+                    const active = lpState.activeProduct === p.id;
+                    return `<button type="button" onclick="lpSelectProduct('${p.id}')" class="p-2.5 rounded-2xl text-left transition border ${active ? 'bg-gradient-to-br from-sky-500 to-blue-600 text-white border-sky-400 shadow-md' : 'glass-soft border-transparent hover:border-sky-300'}"><div class="flex items-center justify-between gap-1"><span class="text-xs font-extrabold leading-tight">${escapeHtml(p.title)}</span></div><div class="text-[10px] mt-1 opacity-85">${escapeHtml(p.sub)}</div></button>`;
+                  }).join('')}
+                </div>
+              </div>
+              <div class="space-y-2">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">2. Upload Foto</label>
+                <div class="flex gap-2">
+                  <label class="flex-1 h-10 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.99] transition">
+                    ${icon('upload', 'w-4 h-4')}<span>Pilih Foto</span>
+                    <input id="lp-file-input" type="file" accept="image/*" multiple onchange="lpOnPhotosUpload(event)" class="hidden" />
+                  </label>
+                  <button type="button" onclick="lpClearPhotos()" class="h-10 px-3 rounded-xl glass-soft text-xs font-bold text-rose-600">Hapus</button>
+                </div>
+                <p class="text-[11px] text-slate-500">Seret foto di dalam slot untuk menggeser. Klik slot untuk memilihnya.</p>
+              </div>
+              <div class="p-3 rounded-2xl glass-soft space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-slate-600 dark:text-slate-300">Zoom Slot Aktif</span>
+                  <span id="lp-active-slot-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">Slot 1</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <input id="lp-zoom-slider" type="range" min="1" max="3" step="0.05" value="1" oninput="lpOnZoomInput(this.value)" class="flex-1 accent-sky-500" />
+                  <span id="lp-zoom-val" class="text-xs font-extrabold w-11 text-right">1.00×</span>
+                  <button type="button" onclick="lpResetActiveSlot()" class="h-8 px-2.5 rounded-lg bg-white/80 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-[11px] font-bold">Reset</button>
+                </div>
+              </div>
+              ${lpState.activeProduct === 'polaroid' ? `
+              <div class="p-3 rounded-2xl glass-soft space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-600 dark:text-slate-300">3. Warna / Background Frame Polaroid</span>
+                  <span id="lp-frame-bg-hex" class="text-[11px] font-mono font-bold text-sky-600">${escapeHtml(lpState.frameBg.toUpperCase())}</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${swatches.map(sw => `<button type="button" title="${sw.label}" onclick="lpSetFrameBg('${sw.color}')" class="w-7 h-7 rounded-full border-2 ${lpState.frameBg.toLowerCase() === sw.color ? 'border-sky-500 scale-110' : 'border-white shadow'} transition" style="background:${sw.color}"></button>`).join('')}
+                  <input id="lp-frame-bg" type="color" value="${escapeHtml(lpState.frameBg)}" onchange="lpSetFrameBg(this.value)" class="w-7 h-7 rounded-full cursor-pointer border-0 bg-transparent" />
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <span id="lp-frame-bg-status" class="text-[11px] text-slate-500">${lpState.customFrameBg ? 'Mode: Custom Gambar' : 'Mode: Warna Solid'}</span>
+                  <div class="flex gap-1.5">
+                    <label class="h-8 px-2.5 rounded-lg bg-white/85 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-[11px] font-bold flex items-center cursor-pointer">
+                      BG Gambar<input id="lp-frame-bg-file" type="file" accept="image/*" onchange="lpOnFrameBgUpload(event)" class="hidden" />
+                    </label>
+                    ${lpState.customFrameBg ? `<button type="button" onclick="lpClearFrameBg()" class="h-8 px-2 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">Reset</button>` : ''}
+                  </div>
+                </div>
+              </div>` : ''}
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <button id="lp-download-btn" type="button" onclick="lpDownloadPng()" class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md shadow-sky-500/25">
+                  ${icon('download', 'w-4 h-4')}<span>Download PNG A4</span>
+                </button>
+                <button id="lp-share-btn" type="button" onclick="lpShareCanon()" class="h-11 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/25">
+                  ${icon('upload', 'w-4 h-4')}<span>Share ke Canon PRINT</span>
+                </button>
+              </div>
+            </div>
+            <div class="lg:col-span-7 glass rounded-3xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Pratinjau Lembar A4 (210×297 mm)</span>
+                <span id="lp-count-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">${lpState.slots.length} pcs</span>
+              </div>
+              <div id="lp-stage-wrap" class="stage-wrap">
+                <div id="lp-sheet" class="sheet"></div>
+              </div>
             </div>
           </div>
-
-          <section class="glass rounded-3xl p-4 sm:p-5 space-y-4">
-            <div>
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                <h3 class="text-sm font-bold text-sky-700 dark:text-sky-300">Pilih Preset Produk</h3>
-                <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 glass-soft px-2.5 py-0.5 rounded-full">Gap 0 mm &bull; Garis Potong</span>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                ${presets.map(p => {
-                  const active = lpState.activeProduct === p.id;
-                  return `<button type="button" onclick="lpSelectProduct('${p.id}')" class="text-left p-3 rounded-2xl border transition cursor-pointer ${active ? 'border-sky-400 bg-sky-500/15 shadow-sm' : 'border-white/50 dark:border-white/10 glass-soft hover:border-sky-300'}">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-xs sm:text-sm font-bold ${active ? 'text-sky-700 dark:text-sky-300' : 'text-slate-800 dark:text-slate-100'}">${p.title}</span>
-                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${active ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white' : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}">${p.badge}</span>
-                    </div>
-                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${p.sub}</div>
-                  </button>`;
-                }).join('')}
-              </div>
-            </div>
-
-            <div id="lp-polaroid-panel" class="${lpState.activeProduct === 'polaroid' ? '' : 'hidden'} pt-3 border-t border-sky-200/50 dark:border-slate-700/60 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Warna Frame Polaroid:</span>
-                  <input type="color" id="lp-frame-bg" value="${escapeHtml(lpState.frameBg)}" oninput="lpSetFrameBg(this.value)" class="w-8 h-7 rounded-lg border border-slate-300 cursor-pointer bg-transparent" />
-                  <span id="lp-frame-bg-hex" class="text-xs font-mono font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(lpState.frameBg.toUpperCase())}</span>
-                </div>
-                <div class="flex flex-wrap gap-1.5">
-                  ${swatches.map(sw => `<button type="button" onclick="lpSetFrameBg('${sw.color}')" title="${sw.label}" class="w-6 h-6 rounded-full border border-slate-300/80 shadow-sm cursor-pointer" style="background:${sw.color};"></button>`).join('')}
-                </div>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <label class="h-9 px-3 rounded-xl glass-soft hover:bg-white/80 dark:hover:bg-slate-800 text-xs font-bold text-sky-700 dark:text-sky-300 flex items-center gap-1.5 cursor-pointer transition">
-                  ${icon('upload', 'w-3.5 h-3.5')}
-                  <span>Upload Background Frame</span>
-                  <input type="file" id="lp-frame-bg-file" accept="image/*" onchange="lpOnFrameBgUpload(event)" class="hidden" />
-                </label>
-                <button type="button" onclick="lpClearFrameBg()" class="h-9 px-3 rounded-xl glass-soft text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-500 transition">Hapus BG</button>
-                <span id="lp-frame-bg-status" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">${lpState.customFrameBg ? 'Mode: Custom Gambar' : 'Mode: Warna Solid'}</span>
-              </div>
-            </div>
-
-            <div class="pt-3 border-t border-sky-200/50 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2.5">
-              <div class="flex flex-wrap items-center gap-2">
-                <label class="h-10 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-sm active:scale-95 transition">
-                  ${icon('upload', 'w-4 h-4')}
-                  <span>Upload Foto (Bisa Banyak)</span>
-                  <input type="file" id="lp-file-input" accept="image/*" multiple onchange="lpOnPhotosUpload(event)" class="hidden" />
-                </label>
-                <button type="button" onclick="lpClearPhotos()" class="h-10 px-3.5 rounded-xl glass-soft text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50/80 dark:hover:bg-rose-500/15 transition">Hapus Foto</button>
-              </div>
-              <div class="flex items-center gap-2 flex-1 min-w-[200px] sm:max-w-xs">
-                <span id="lp-active-slot-badge" class="px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 text-[11px] font-bold shrink-0">Slot ${lpState.activeIdx + 1}</span>
-                <input type="range" id="lp-zoom-slider" min="1" max="3" step="0.05" value="${escapeHtml((lpState.slots[lpState.activeIdx] && lpState.slots[lpState.activeIdx].zoom) || 1)}" oninput="lpOnZoomInput(this.value)" class="flex-1 accent-sky-500 cursor-pointer" />
-                <span id="lp-zoom-val" class="text-xs font-mono font-bold text-slate-700 dark:text-slate-200 w-11 text-right">${(((lpState.slots[lpState.activeIdx] && lpState.slots[lpState.activeIdx].zoom) || 1)).toFixed(2)}×</span>
-                <button type="button" onclick="lpResetActiveSlot()" class="h-8 px-2.5 rounded-lg glass-soft text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-sky-600 transition shrink-0">Reset</button>
-              </div>
-            </div>
-          </section>
-
-          <section class="glass rounded-3xl p-4 sm:p-5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <span>Sentuh &amp; geser foto di dalam slot untuk mengatur posisi (drag).</span>
-              <span class="font-semibold text-sky-600 dark:text-sky-400">Garis putus-putus = potong</span>
-            </div>
-            <div id="lp-stage-wrap" class="stage-wrap">
-              <div id="lp-sheet" class="sheet"></div>
-            </div>
-          </section>
-
-          <section class="glass rounded-3xl p-4 sm:p-5 space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button type="button" id="lp-download-btn" onclick="lpDownloadPng()" class="h-11 rounded-2xl glass-soft hover:bg-white/80 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition">
-                ${icon('download', 'w-4 h-4 text-sky-600 dark:text-sky-400')}
-                <span>Download PNG A4 (300 DPI)</span>
-              </button>
-              <button type="button" id="lp-share-btn" onclick="lpShareCanon()" class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-sky-500/25 active:scale-[0.99] transition">
-                ${icon('upload', 'w-4 h-4')}
-                <span>Share ke Canon PRINT</span>
-              </button>
-            </div>
-            <p class="text-[11px] text-center text-slate-500 dark:text-slate-400">Di Canon PRINT: pilih kertas <b>A4</b>, borderless/100% (Actual Size), media <b>Photo Paper Glossy</b>.</p>
-          </section>
         </div>
       `;
       lpRenderSheet();
@@ -2818,31 +2831,39 @@
 
     // ==================== MORE (MOBILE) ====================
     function renderMorePage(main) {
-      const items = [
-        { id: 'layout', label: 'Layout Program', desc: 'A4 300 DPI Polaroid & Ganci', icon: 'layout', admin: false },
-        { id: 'pendataan', label: 'Pendataan', desc: 'Pratinjau & Export Excel (.xlsx)', icon: 'fileSpreadsheet', admin: false },
-        { id: 'orders', label: 'Riwayat Nota', desc: 'Khusus Mode Admin', icon: 'receipt', admin: true },
-        { id: 'cashflow', label: 'Arus Kas', desc: 'Khusus Mode Admin', icon: 'wallet', admin: true },
-        { id: 'settings', label: 'Pengaturan', desc: 'Khusus Mode Admin', icon: 'settings', admin: true }
-      ];
-      main.innerHTML = `<div class="space-y-4 animate-fade">
-        <h2 class="text-lg font-bold tracking-tight">Menu Lainnya</h2>
-        <div class="space-y-2.5">${items.map(it => {
-          const locked = it.admin && !isAdminLoggedIn;
-          return `<button type="button" onclick="${locked ? `openAdminLoginModal('${it.id}')` : `navigate('${it.id}')`}" class="w-full glass rounded-2xl p-4 flex items-center justify-between text-left"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400 flex items-center justify-center">${icon(it.icon, 'w-5 h-5')}</div><div><div class="font-bold text-sm">${escapeHtml(it.label)}</div><div class="text-[11px] text-slate-500">${escapeHtml(it.desc)}</div></div></div>${icon(locked ? 'lock' : 'chevronRight', 'w-4 h-4 text-slate-400')}</button>`;
-        }).join('')}</div>
-      </div>`;
+      const cfg = getSupabaseCfg();
+      const sbText = supabaseStatusState === 'connected' ? 'Terhubung ke Supabase' : (cfg.url && cfg.key ? 'Tidak terhubung Supabase' : 'Belum dikonfigurasi');
+      const items = isAdminLoggedIn
+        ? [
+            { id: 'layout', label: 'Layout Program', desc: 'Cetak Polaroid & Ganci A4 300 DPI', icon: 'layout' },
+            { id: 'pendataan', label: 'Pendataan', desc: 'Pratinjau & Export Excel (.xlsx)', icon: 'fileSpreadsheet' },
+            { id: 'orders', label: 'Riwayat Nota', desc: 'Daftar transaksi & cetak struk', icon: 'receipt' },
+            { id: 'cashflow', label: 'Arus Kas', desc: 'Pemasukan & pengeluaran', icon: 'wallet' },
+            { id: 'settings', label: 'Pengaturan', desc: `Supabase: ${sbText}`, icon: 'settings' }
+          ]
+        : [
+            { id: 'layout', label: 'Layout Program', desc: 'Cetak Polaroid & Ganci A4 300 DPI', icon: 'layout' },
+            { id: 'pendataan', label: 'Pendataan', desc: 'Pratinjau & Export Excel (.xlsx)', icon: 'fileSpreadsheet' }
+          ];
+      main.innerHTML = `<div class="space-y-4 animate-fade"><h2 class="text-lg sm:text-xl font-bold tracking-tight">Menu Lainnya</h2><div class="space-y-2.5">${items.map(it => `<button type="button" onclick="navigate('${it.id}')" class="w-full glass rounded-2xl p-4 flex items-center justify-between text-left"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400 flex items-center justify-center">${icon(it.icon, 'w-5 h-5')}</div><div><div class="font-bold text-sm">${escapeHtml(it.label)}</div><div class="text-xs text-slate-500">${escapeHtml(it.desc)}</div></div></div>${icon('chevronRight', 'w-4 h-4 text-slate-400')}</button>`).join('')}</div>${!isAdminLoggedIn ? `<button type="button" onclick="openAdminLoginModal('settings')" class="w-full h-12 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-sm flex items-center justify-center gap-2">${icon('lock', 'w-4 h-4')}<span>Login Administrator</span></button>` : `<button type="button" onclick="handleAdminLogout()" class="w-full h-12 rounded-2xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 font-bold text-sm">Keluar Mode Admin</button>`}</div>`;
     }
 
-    // ==================== INIT ====================
-    document.getElementById('modal-root').addEventListener('click', e => { if (e.target.id === 'modal-root') closeModal(); });
-    document.getElementById('confirm-root').addEventListener('click', e => { if (e.target.id === 'confirm-root') document.getElementById('confirm-root').classList.add('hidden'); });
-    document.getElementById('desktop-brand-icon').innerHTML = icon('sparkles', 'w-5 h-5');
-    document.getElementById('mobile-brand-icon').innerHTML = icon('sparkles', 'w-5 h-5');
-    applyTheme(safeGetStorage(THEME_KEY) === 'dark');
-    renderNavs();
-    renderPage();
-    checkSupabaseConnection();
+    // ==================== BOOT ====================
+    (function boot() {
+      const brandSvg = icon('sparkles', 'w-5 h-5');
+      const dBrand = document.getElementById('desktop-brand-icon');
+      const mBrand = document.getElementById('mobile-brand-icon');
+      if (dBrand) dBrand.innerHTML = brandSvg;
+      if (mBrand) mBrand.innerHTML = brandSvg;
+      applyTheme(safeGetStorage(THEME_KEY) === 'dark');
+      const modalRoot = document.getElementById('modal-root');
+      if (modalRoot) modalRoot.addEventListener('click', e => { if (e.target === modalRoot) closeModal(); });
+      const confirmRoot = document.getElementById('confirm-root');
+      if (confirmRoot) confirmRoot.addEventListener('click', e => { if (e.target === confirmRoot) confirmRoot.classList.add('hidden'); });
+      renderNavs();
+      renderPage();
+      checkSupabaseConnection();
+    })();
   </script>
 </body>
 </html>
