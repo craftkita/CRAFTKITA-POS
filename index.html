@@ -407,6 +407,27 @@
       const tax = Number(p?.feeTax) || 0;
       return { platform, ongkir, service, tax, total: platform + ongkir + service + tax };
     }
+    function calcShopeeBreakdown(hppUnit, ecomUnit, qty, product) {
+      const q = Math.max(1, Number(qty) || 1);
+      const hpp = (Number(hppUnit) || 0) * q;
+      const ecom = (Number(ecomUnit) || 0) * q;
+      const prodFees = product ? getProductFees(product).total * q : 0;
+      let totalPotongan = 0;
+      if (prodFees > 0) {
+        totalPotongan = prodFees;
+      } else if (ecom > 0) {
+        const biayaProses = 1250;
+        const biayaKomisi = Math.round(ecom * 0.095);
+        const biayaPlatform = biayaKomisi + biayaProses;
+        const biayaGratisOngkir = Math.round(ecom * 0.075);
+        const biayaLayanan = Math.round(ecom * 0.065);
+        const pajak = Math.round(ecom * 0.005);
+        totalPotongan = biayaPlatform + biayaGratisOngkir + biayaLayanan + pajak;
+      }
+      const hargaBersih = Math.max(0, ecom - totalPotongan);
+      const labaBersih = hargaBersih - hpp;
+      return { qty: q, hpp, ecom, totalPotongan, hargaBersih, labaBersih };
+    }
     function getProductNetPayout(p) {
       const price = Number(p?.price) || 0;
       const fees = getProductFees(p).total;
@@ -1045,7 +1066,7 @@
       let g = state.draft.groups.find(x => x.id === state.draft.activeGroupId);
       if (!g) g = addCustGroup(true);
       const ex = g.items.find(it => it.productId === pid);
-      if (ex) { ex.qty += 1; ex.hpp = p.hpp; ex.price = p.hpp; } else { g.items.push({ productId: p.id, name: p.name, price: p.hpp, hpp: p.hpp, qty: 1 }); }
+      if (ex) { ex.qty += 1; ex.hpp = p.hpp; ex.ecomPrice = p.price; ex.price = p.hpp; } else { g.items.push({ productId: p.id, name: p.name, price: p.hpp, hpp: p.hpp, ecomPrice: p.price, qty: 1 }); }
       saveState(); showToast(`+1 ${p.name} ke ${g.label}`, 'success');
       refreshPOSHeaderBadge(); refreshPOSCheckout();
     }
@@ -1081,8 +1102,10 @@
         let gSub = 0;
         const items = g.items.map(it => {
           const u = getItemHpp(it);
+          const prod = state.products.find(x => x.id === it.productId);
+          const ecomU = Number(it.ecomPrice ?? (prod ? prod.price : u)) || u;
           gSub += u * it.qty; totalHpp += u * it.qty; qtyTotal += it.qty;
-          return { productId: it.productId, name: it.name, price: u, hpp: u, qty: it.qty };
+          return { productId: it.productId, name: it.name, price: u, hpp: u, ecomPrice: ecomU, qty: it.qty };
         });
         grandTotal += gSub;
         return { id: g.id, label: g.label, olshop: g.olshop, items, subtotal: gSub };
@@ -1374,8 +1397,21 @@
     function buildOrderExportRows(orders) {
       const rows = []; let no = 1;
       orders.forEach(o => (o.customers || []).forEach(c => (c.items || []).forEach(it => {
-        const hpp = getItemHpp(it); const qty = Number(it.qty) || 0;
-        rows.push({ No: no++, 'No Trx': o.id, Nama: c.label || '-', Platform: c.olshop || o.olshop || '-', 'Nama Barang': it.name || '-', Qty: qty, HPP: hpp, 'Harga Bersih': hpp * qty, Keterangan: (o.note && String(o.note).trim()) ? String(o.note).trim() : '-' });
+        const hppUnit = getItemHpp(it);
+        const qty = Math.max(1, Number(it.qty) || 0);
+        const prod = state.products.find(x => x.id === it.productId);
+        const ecomUnit = Number(it.ecomPrice ?? (prod ? prod.price : 0)) || 0;
+        const calc = calcShopeeBreakdown(hppUnit, ecomUnit, qty, prod);
+        const ketParts = [c.label, c.olshop || o.olshop, o.note && String(o.note).trim() !== '-' ? String(o.note).trim() : ''].filter(Boolean);
+        rows.push({
+          No: no++,
+          'No Trx': o.id,
+          QTY: qty,
+          HPP: calc.hpp,
+          'Harga E-Commerce': calc.ecom,
+          'Harga Bersih': calc.hargaBersih,
+          Keterangan: ketParts.length ? ketParts.join(' • ') : '-'
+        });
       })));
       return rows;
     }
@@ -1388,8 +1424,12 @@
     }
     function openPendataanOrdersModal(period) {
       const list = filterOrdersByPeriod(period); const rows = buildOrderExportRows(list); const label = getPeriodLabel(period);
+      const sumQty = rows.reduce((a, r) => a + (Number(r.QTY) || 0), 0);
+      const sumHpp = rows.reduce((a, r) => a + (Number(r.HPP) || 0), 0);
+      const sumEcom = rows.reduce((a, r) => a + (Number(r['Harga E-Commerce']) || 0), 0);
+      const sumBersih = rows.reduce((a, r) => a + (Number(r['Harga Bersih']) || 0), 0);
       openModal(`<div class="space-y-4"><div class="flex items-center justify-between gap-2"><div><h3 class="font-extrabold text-base">Pratinjau Transaksi</h3><p class="text-[11px] text-slate-500">${escapeHtml(label)} &bull; ${list.length} nota (${rows.length} baris)</p></div><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
-        ${rows.length ? `<div class="overflow-x-auto max-h-[55vh] border border-slate-200/70 dark:border-slate-700/70 rounded-2xl"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="bg-sky-50/90 dark:bg-slate-800/90 sticky top-0 text-[11px] uppercase text-slate-500"><tr><th class="px-3 py-2">No</th><th class="px-3 py-2">No Trx</th><th class="px-3 py-2">Nama</th><th class="px-3 py-2">Platform</th><th class="px-3 py-2">Nama Barang</th><th class="px-3 py-2 text-center">Qty</th><th class="px-3 py-2 text-right">HPP</th><th class="px-3 py-2 text-right">Harga Bersih</th><th class="px-3 py-2">Keterangan</th></tr></thead><tbody class="divide-y divide-slate-200/60 dark:divide-slate-700/60">${rows.map(r => `<tr><td class="px-3 py-2">${r.No}</td><td class="px-3 py-2 font-mono font-bold">${escapeHtml(r['No Trx'])}</td><td class="px-3 py-2">${escapeHtml(r.Nama)}</td><td class="px-3 py-2">${escapeHtml(r.Platform)}</td><td class="px-3 py-2">${escapeHtml(r['Nama Barang'])}</td><td class="px-3 py-2 text-center font-bold">${r.Qty}</td><td class="px-3 py-2 text-right">${formatRp(r.HPP)}</td><td class="px-3 py-2 text-right font-bold text-sky-600">${formatRp(r['Harga Bersih'])}</td><td class="px-3 py-2">${escapeHtml(r.Keterangan)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="p-8 text-center text-xs text-slate-500 glass-soft rounded-2xl">Belum ada transaksi pada periode <b>${escapeHtml(label)}</b>.</div>`}
+        ${rows.length ? `<div class="overflow-x-auto max-h-[55vh] border border-slate-200/70 dark:border-slate-700/70 rounded-2xl"><table class="w-full min-w-[620px] text-xs text-left whitespace-nowrap"><thead class="bg-sky-50/90 dark:bg-slate-800/90 sticky top-0 text-[11px] uppercase text-slate-500"><tr><th class="px-3 py-2 text-center">QTY</th><th class="px-3 py-2 text-right">HPP</th><th class="px-3 py-2 text-right">Harga E-Commerce</th><th class="px-3 py-2 text-right">Harga Bersih</th><th class="px-3 py-2">Keterangan</th></tr></thead><tbody class="divide-y divide-slate-200/60 dark:divide-slate-700/60">${rows.map(r => `<tr><td class="px-3 py-2 text-center font-bold">${r.QTY}</td><td class="px-3 py-2 text-right">${formatRp(r.HPP)}</td><td class="px-3 py-2 text-right font-semibold">${formatRp(r['Harga E-Commerce'])}</td><td class="px-3 py-2 text-right font-bold text-sky-600">${formatRp(r['Harga Bersih'])}</td><td class="px-3 py-2">${escapeHtml(r.Keterangan)}</td></tr>`).join('')}</tbody><tfoot class="bg-sky-50/70 dark:bg-slate-800/70 font-extrabold border-t-2 border-slate-200 dark:border-slate-700"><tr><td class="px-3 py-2 text-center">${sumQty}</td><td class="px-3 py-2 text-right">${formatRp(sumHpp)}</td><td class="px-3 py-2 text-right">${formatRp(sumEcom)}</td><td class="px-3 py-2 text-right text-sky-600">${formatRp(sumBersih)}</td><td class="px-3 py-2">TOTAL</td></tr></tfoot></table></div>` : `<div class="p-8 text-center text-xs text-slate-500 glass-soft rounded-2xl">Belum ada transaksi pada periode <b>${escapeHtml(label)}</b>.</div>`}
         <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="closeModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs">Tutup</button><button type="button" onclick="exportOrdersExcel('${escapeHtml(period)}')" class="h-11 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Export (.xlsx)</span></button></div></div>`);
     }
     function openPendataanMaterialsModal() {
