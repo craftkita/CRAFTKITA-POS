@@ -30,8 +30,16 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg-light: linear-gradient(145deg, #f0f9ff 0%, #e0f2fe 45%, #f8fafc 100%);
-      --bg-dark: linear-gradient(145deg, #0b1220 0%, #0f172a 50%, #111c33 100%);
+      --bg-light:
+        radial-gradient(circle at 12% 15%, rgba(56, 189, 248, 0.35) 0%, transparent 45%),
+        radial-gradient(circle at 88% 20%, rgba(125, 211, 252, 0.32) 0%, transparent 42%),
+        radial-gradient(circle at 75% 85%, rgba(99, 102, 241, 0.16) 0%, transparent 45%),
+        linear-gradient(145deg, #e0f2fe 0%, #f0f9ff 48%, #f8fafc 100%);
+      --bg-dark:
+        radial-gradient(circle at 12% 15%, rgba(14, 165, 233, 0.24) 0%, transparent 45%),
+        radial-gradient(circle at 88% 20%, rgba(56, 189, 248, 0.18) 0%, transparent 42%),
+        radial-gradient(circle at 75% 85%, rgba(99, 102, 241, 0.16) 0%, transparent 45%),
+        linear-gradient(145deg, #070d19 0%, #0f172a 50%, #0b1528 100%);
     }
     html, body {
       overflow-x: hidden;
@@ -41,6 +49,7 @@
     }
     body {
       background: var(--bg-light);
+      background-attachment: fixed;
       color: #0f172a;
       min-height: 100vh;
       font-weight: 600;
@@ -48,29 +57,46 @@
     }
     html.dark body {
       background: var(--bg-dark);
+      background-attachment: fixed;
       color: #f1f5f9;
     }
     .glass {
-      background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      box-shadow: 0 10px 30px -12px rgba(14, 165, 233, 0.14);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.34) 100%);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow:
+        0 12px 32px -10px rgba(14, 165, 233, 0.20),
+        inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.92),
+        inset 0 -1px 1px 0 rgba(255, 255, 255, 0.28);
     }
     html.dark .glass {
-      background: rgba(15, 23, 42, 0.74);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.45);
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.54) 0%, rgba(15, 23, 42, 0.38) 100%);
+      backdrop-filter: blur(22px) saturate(170%);
+      -webkit-backdrop-filter: blur(22px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 14px 36px -10px rgba(0, 0, 0, 0.55),
+        inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.20),
+        inset 0 -1px 1px 0 rgba(255, 255, 255, 0.05);
     }
     .glass-soft {
-      background: rgba(255, 255, 255, 0.56);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.7);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.26) 100%);
+      backdrop-filter: blur(16px) saturate(160%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.62);
+      box-shadow:
+        0 4px 16px -6px rgba(14, 165, 233, 0.14),
+        inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.85);
     }
     html.dark .glass-soft {
-      background: rgba(30, 41, 59, 0.55);
-      border: 1px solid rgba(148, 163, 184, 0.14);
+      background: linear-gradient(135deg, rgba(51, 65, 85, 0.42) 0%, rgba(30, 41, 59, 0.28) 100%);
+      backdrop-filter: blur(16px) saturate(160%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow:
+        0 4px 16px -6px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.14);
     }
     .select-clean {
       appearance: none;
