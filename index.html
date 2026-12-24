@@ -538,7 +538,7 @@
       const hpp = (Number(hppUnit) || 0) * q;
       const ch = normalizeOlshop(olshop);
       if (isOfflineOrWaChannel(ch)) {
-        return { qty: q, hpp, ecom: hpp, totalPotongan: 0, hargaBersih: hpp, labaBersih: 0 };
+        return { qty: q, hpp, ecom: hpp, totalPotongan: 0, hargaBersih: hpp, labaBersih: hpp };
       }
       const ecom = (Number(ecomUnit) || 0) * q;
       const prodFees = product ? getProductFees(product).total * q : 0;
@@ -1313,7 +1313,7 @@
       });
       const order = { id: orderId, date: todayISO(), createdAt: now, olshop: ch, note: '', customers: savedCustomers, grandTotal, totalHpp, qtyTotal, voided: false, voidedAt: null };
       state.orders.unshift(order);
-      state.cashflows.unshift({ id: uid('CF'), date: order.date, type: 'in', category: 'Penjualan', amount: order.grandTotal, note: `Nota ${order.id} (${order.olshop})${isOfflineOrWaChannel(ch) ? ' • HPP saja' : ''}`, orderId: order.id });
+      state.cashflows.unshift({ id: uid('CF'), date: order.date, type: 'in', category: 'Penjualan', amount: order.grandTotal, note: `Nota ${order.id} (${order.olshop})${isOfflineOrWaChannel(ch) ? ' • HPP & Laba Bersih = HPP' : ''}`, orderId: order.id });
       state.draft = emptyDraft(ch);
       saveState(); showToast(`Nota ${order.id} disimpan!`, 'success');
       refreshPOSHeaderBadge(); refreshPOSCatalog(); refreshPOSCheckout(); openReceiptModal(order.id);
@@ -1348,7 +1348,7 @@
           }).join('')}</div>`;
       box.innerHTML = `<div class="glass rounded-3xl p-4 sm:p-5 space-y-3.5">
         <div class="flex items-center justify-between gap-2"><h3 class="font-extrabold text-sm sm:text-base">Checkout &mdash; 1 Nota</h3><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">${sum.totalItems} item</span></div>
-        ${isWaOffline ? `<div class="px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-xs font-semibold text-emerald-700 dark:text-emerald-300">Mode <b>WA/Offline</b>: checkout &amp; laporan dihitung berdasarkan <b>harga HPP saja</b>.</div>` : ''}
+        ${isWaOffline ? `<div class="px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-xs font-semibold text-emerald-700 dark:text-emerald-300">Mode <b>WA/Offline</b>: checkout, harga bersih &amp; laba bersih dihitung sesuai <b>HPP</b>.</div>` : ''}
         <div class="flex flex-col sm:flex-row sm:items-end gap-2.5">
           <div class="flex-1"><label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">OLSHOP</label><div class="relative"><select onchange="onChangePOSOlshop(this.value)" class="select-clean w-full h-11 pl-4 pr-10 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm font-semibold">${OLSHOPS.map(o => `<option value="${escapeHtml(o)}" ${state.draft.olshop === o ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}</select><span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sky-600">${icon('chevronDown', 'w-4 h-4')}</span></div></div>
           <button type="button" onclick="addCustGroup(false)" class="h-11 px-5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-sm font-bold flex items-center justify-center gap-2 shrink-0">${icon('plus', 'w-4 h-4')}<span>Tambah Cust</span></button>
@@ -1876,7 +1876,7 @@
 
         ws.mergeCells('A2:J2');
         const subCell = ws.getCell('A2');
-        subCell.value = `Periode: ${getPeriodLabel(period)} | Channel: Shopee, TikTok Shop, WA/Offline (HPP saja) | Dicetak: ${formatPrintTimestamp()}`;
+        subCell.value = `Periode: ${getPeriodLabel(period)} | Channel: Shopee, TikTok Shop, WA/Offline (Laba = HPP) | Dicetak: ${formatPrintTimestamp()}`;
         subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF475569' } };
         subCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
         subCell.border = { bottom: { style: 'medium', color: { argb: 'FF0284C7' } } };
@@ -2297,7 +2297,7 @@
           <p class="text-[11px] text-slate-500">Isi <b>Project URL</b> &amp; <b>Anon Key</b> Supabase Anda. Buat tabel <code>craftkita_store (id text primary key, data jsonb, updated_at timestamptz)</code> di SQL Editor.</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label class="block text-xs font-semibold mb-1">Supabase Project URL</label><input id="sb-url" value="${escapeHtml(cfg.url)}" placeholder="https://xxxx.supabase.co" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-xs" /></div>
-            <div><label class="block text-xs font-semibold mb-1">Supabase Anon Key</label><input id="sb-key" type="password" value="${escapeHtml(cfg.key)}" placeholder="eyJhbGciOiJIUzI1NiIs..." class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-xs" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Supabase Anon Key</label><input id="sb-key" type="password" value="${escapeHtml(cfg.key)}" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-xs" /></div>
           </div>
           <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer"><input id="sb-auto" type="checkbox" ${cfg.autoSync ? 'checked' : ''} class="w-4 h-4 accent-sky-500" /><span>Auto-sync ke Supabase setiap ada perubahan data</span></label>
           <div class="flex flex-wrap gap-2">
@@ -2750,34 +2750,33 @@
           ctx.save();
           ctx.translate(sx + sw / 2, sy + sh / 2);
           if (s.rot) ctx.rotate(Math.PI / 2);
-          const iw = 60 * LP_PX_PER_MM_300;
-          const ih = 90 * LP_PX_PER_MM_300;
+          const pw = 60 * LP_PX_PER_MM_300;
+          const ph = 90 * LP_PX_PER_MM_300;
           ctx.fillStyle = bg;
-          ctx.fillRect(-iw / 2, -ih / 2, iw, ih);
-          if (lpState.customFrameBg && lpState.customFrameBg.imgEl) {
-            lpDrawCoverImage(ctx, lpState.customFrameBg.imgEl, -iw / 2, -ih / 2, iw, ih, 0, 0, 1);
+          ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+          if (lpState.customFrameBg) {
+            lpDrawCoverImage(ctx, lpState.customFrameBg.imgEl, -pw / 2, -ph / 2, pw, ph, 0, 0, 1);
           }
-          const bx = -iw / 2 + 3.5 * LP_PX_PER_MM_300;
-          const by = -ih / 2 + 3.5 * LP_PX_PER_MM_300;
-          const bw = 53 * LP_PX_PER_MM_300;
-          const bh = 75.5 * LP_PX_PER_MM_300;
+          const boxW = 53 * LP_PX_PER_MM_300;
+          const boxH = 75.5 * LP_PX_PER_MM_300;
+          const boxX = -pw / 2 + 3.5 * LP_PX_PER_MM_300;
+          const boxY = -ph / 2 + 3.5 * LP_PX_PER_MM_300;
           ctx.fillStyle = '#e2e8f0';
-          ctx.fillRect(bx, by, bw, bh);
-          if (imgData && imgData.imgEl) lpDrawCoverImage(ctx, imgData.imgEl, bx, by, bw, bh, s.ox, s.oy, s.zoom);
+          ctx.fillRect(boxX, boxY, boxW, boxH);
+          if (imgData) lpDrawCoverImage(ctx, imgData.imgEl, boxX, boxY, boxW, boxH, s.ox, s.oy, s.zoom);
           ctx.strokeStyle = innerFrameColor;
           ctx.lineWidth = 0.3 * LP_PX_PER_MM_300;
-          ctx.strokeRect(bx, by, bw, bh);
+          ctx.strokeRect(boxX, boxY, boxW, boxH);
           ctx.restore();
         } else {
           ctx.fillStyle = '#f8fafc';
           ctx.fillRect(sx, sy, sw, sh);
-          if (imgData && imgData.imgEl) lpDrawCoverImage(ctx, imgData.imgEl, sx, sy, sw, sh, s.ox, s.oy, s.zoom);
+          if (imgData) lpDrawCoverImage(ctx, imgData.imgEl, sx, sy, sw, sh, s.ox, s.oy, s.zoom);
         }
-
         ctx.save();
         ctx.strokeStyle = cutColor;
         ctx.lineWidth = 0.35 * LP_PX_PER_MM_300;
-        ctx.setLineDash([1.5 * LP_PX_PER_MM_300, 1.2 * LP_PX_PER_MM_300]);
+        ctx.setLineDash([2.2 * LP_PX_PER_MM_300, 1.5 * LP_PX_PER_MM_300]);
         ctx.strokeRect(sx, sy, sw, sh);
         ctx.restore();
       });
@@ -2785,57 +2784,55 @@
     }
     function lpExportPNG() {
       const canvas = lpBuildExportCanvas();
-      const link = document.createElement('a');
-      link.download = `craftkita-layout-${lpState.activeProduct}-A4.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-      showToast('PNG A4 (300 DPI) berhasil diunduh!', 'success');
-    }
-    function lpPrintA4() {
-      const canvas = lpBuildExportCanvas();
-      const dataUrl = canvas.toDataURL('image/png');
-      const win = window.open('', '_blank');
-      if (!win) { showToast('Izinkan pop-up untuk mencetak A4.', 'warning'); return; }
-      win.document.write(`<!DOCTYPE html><html><head><title>Cetak A4</title><style>@page{size:A4 portrait;margin:0;}html,body{margin:0;padding:0;width:210mm;height:297mm;}img{width:210mm;height:297mm;display:block;}</style></head><body><img src="${dataUrl}" onload="window.print();setTimeout(()=>window.close(),400);" /></body></html>`);
-      win.document.close();
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `craftkita-${lpState.activeProduct}-A4-300dpi.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('PNG A4 (300 DPI) berhasil diunduh!', 'success');
+      }, 'image/png');
     }
     function renderLayoutPage(main) {
       if (!lpState.slots.length) lpBuildSlots();
-      const isPolaroid = lpState.activeProduct === 'polaroid';
-      const presets = ['#ffffff', '#fdf2f8', '#eff6ff', '#fefce8', '#f0fdf4', '#1e293b'];
+      const prodBtnCls = (k) => `h-9 px-3 rounded-xl text-xs font-bold transition ${lpState.activeProduct === k ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-sm' : 'glass-soft text-slate-600 dark:text-slate-300'}`;
       main.innerHTML = `<div class="space-y-4 animate-fade">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Craftkita | Layout Program</h2><p class="text-xs text-slate-500">Layout A4 (300 DPI) untuk Polaroid 2R &amp; Kertas Ganci • Geser foto di slot untuk mengatur posisi.</p></div>
-          <span id="lp-count-badge" class="px-3 py-1 rounded-full text-xs font-bold glass text-sky-700 dark:text-sky-300">${lpState.slots.length} pcs</span>
+          <div><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Craftkita | Layout Program</h2><p class="text-xs text-slate-500">Layout A4 (300 DPI) untuk Polaroid 2R &amp; Kertas Ganci • Drag foto langsung di slot.</p></div>
+          <span id="lp-count-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">8 pcs</span>
         </div>
-        <div class="glass rounded-3xl p-4 space-y-3.5">
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="lpSelectProduct('polaroid')" class="h-10 rounded-xl text-xs font-bold transition ${lpState.activeProduct === 'polaroid' ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow' : 'glass-soft'}">Polaroid 2R</button>
-            <button type="button" onclick="lpSelectProduct('ganci_rect')" class="h-10 rounded-xl text-xs font-bold transition ${lpState.activeProduct === 'ganci_rect' ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow' : 'glass-soft'}">Ganci 3,2×5,2</button>
-            <button type="button" onclick="lpSelectProduct('ganci_sq')" class="h-10 rounded-xl text-xs font-bold transition ${lpState.activeProduct === 'ganci_sq' ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow' : 'glass-soft'}">Ganci 3,3×3,3</button>
+        <div class="glass rounded-3xl p-4 space-y-3">
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="lpSelectProduct('polaroid')" class="${prodBtnCls('polaroid')}">Polaroid 2R (8 pcs)</button>
+            <button type="button" onclick="lpSelectProduct('ganci_rect')" class="${prodBtnCls('ganci_rect')}">Ganci 3,2×5,2 (20 pcs)</button>
+            <button type="button" onclick="lpSelectProduct('ganci_sq')" class="${prodBtnCls('ganci_sq')}">Ganci 3,3×3,3 (35 pcs)</button>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label class="h-11 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">${icon('upload', 'w-4 h-4')}<span>Upload Foto</span><input id="lp-file-input" type="file" accept="image/*" multiple onchange="lpOnPhotosUpload(event)" class="hidden" /></label>
-            <button type="button" onclick="lpClearPhotos()" class="h-11 rounded-xl glass-soft text-xs font-bold text-rose-600">Hapus Semua Foto</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="h-10 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">${icon('upload', 'w-4 h-4')}<span>Upload Foto</span><input id="lp-file-input" type="file" accept="image/*" multiple onchange="lpOnPhotosUpload(event)" class="hidden" /></label>
+            <button type="button" onclick="lpClearPhotos()" class="h-10 px-3.5 rounded-xl glass-soft text-xs font-bold text-rose-600">Hapus Foto</button>
+            <button type="button" onclick="lpExportPNG()" class="h-10 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold flex items-center gap-1.5 ml-auto">${icon('download', 'w-4 h-4')}<span>Export PNG A4</span></button>
           </div>
-          ${isPolaroid ? `<div class="p-3 rounded-2xl glass-soft space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2"><span class="text-xs font-bold">Frame Polaroid</span><input id="lp-frame-bg" type="color" value="${escapeHtml(lpState.frameBg)}" oninput="lpSetFrameBg(this.value)" class="w-8 h-7 rounded cursor-pointer border-0 bg-transparent" /><span id="lp-frame-bg-hex" class="text-[11px] font-mono text-slate-500">${escapeHtml(lpState.frameBg.toUpperCase())}</span></div>
-              <div class="flex items-center gap-1.5">${presets.map(hex => `<button type="button" onclick="lpSetFrameBg('${hex}')" class="w-6 h-6 rounded-full border border-slate-300" style="background:${hex};"></button>`).join('')}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+            <div class="flex items-center gap-2.5 text-xs">
+              <span class="font-bold text-slate-600 dark:text-slate-300">Frame:</span>
+              <input id="lp-frame-bg" type="color" value="${escapeHtml(lpState.frameBg)}" oninput="lpSetFrameBg(this.value)" class="w-9 h-8 rounded cursor-pointer border-0 bg-transparent" />
+              <span id="lp-frame-bg-hex" class="font-mono text-[11px] font-bold">${escapeHtml(lpState.frameBg.toUpperCase())}</span>
+              <label class="h-8 px-2.5 rounded-lg glass-soft text-[11px] font-bold flex items-center cursor-pointer ml-auto">BG Custom<input id="lp-frame-bg-file" type="file" accept="image/*" onchange="lpOnFrameBgUpload(event)" class="hidden" /></label>
+              ${lpState.customFrameBg ? `<button type="button" onclick="lpClearFrameBg()" class="h-8 px-2 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">Reset</button>` : ''}
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
-              <span id="lp-frame-bg-status" class="text-[11px] text-slate-500">${lpState.customFrameBg ? 'Mode: Custom Gambar' : 'Mode: Warna Solid'}</span>
-              <div class="flex items-center gap-2"><label class="h-8 px-3 rounded-lg bg-sky-500 text-white text-[11px] font-bold flex items-center cursor-pointer">Upload BG Frame<input id="lp-frame-bg-file" type="file" accept="image/*" onchange="lpOnFrameBgUpload(event)" class="hidden" /></label>${lpState.customFrameBg ? `<button type="button" onclick="lpClearFrameBg()" class="h-8 px-2.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">Reset BG</button>` : ''}</div>
+            <div class="flex items-center gap-2.5 text-xs">
+              <span id="lp-active-slot-badge" class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300 font-bold">Slot 1</span>
+              <input id="lp-zoom-slider" type="range" min="1" max="3" step="0.05" value="1" oninput="lpOnZoomInput(this.value)" class="flex-1 accent-sky-500" />
+              <span id="lp-zoom-val" class="font-mono font-bold w-11 text-right">1.00×</span>
+              <button type="button" onclick="lpResetActiveSlot()" class="h-8 px-2.5 rounded-lg glass-soft text-[11px] font-bold">Reset</button>
             </div>
-          </div>` : ''}
-          <div class="p-3 rounded-2xl glass-soft flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2"><span id="lp-active-slot-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">Slot ${lpState.activeIdx + 1}</span><span class="text-[11px] text-slate-500">Zoom</span><input id="lp-zoom-slider" type="range" min="1" max="3" step="0.05" value="${(lpState.slots[lpState.activeIdx]?.zoom || 1)}" oninput="lpOnZoomInput(this.value)" class="w-28 sm:w-36 accent-sky-500" /><span id="lp-zoom-val" class="text-xs font-mono font-bold w-11">${(lpState.slots[lpState.activeIdx]?.zoom || 1).toFixed(2)}×</span></div>
-            <button type="button" onclick="lpResetActiveSlot()" class="h-8 px-3 rounded-lg glass-soft text-xs font-bold">Reset Slot</button>
           </div>
-          <div id="lp-stage-wrap" class="stage-wrap"><div id="lp-sheet" class="sheet"></div></div>
-          <div class="grid grid-cols-2 gap-2.5 pt-1">
-            <button type="button" onclick="lpExportPNG()" class="h-11 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold flex items-center justify-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Export PNG A4</span></button>
-            <button type="button" onclick="lpPrintA4()" class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1.5">${icon('layout', 'w-4 h-4')}<span>Cetak A4</span></button>
+        </div>
+        <div class="glass rounded-3xl p-3 sm:p-5">
+          <div id="lp-stage-wrap" class="stage-wrap">
+            <div id="lp-sheet" class="sheet"></div>
           </div>
         </div>
       </div>`;
@@ -2852,37 +2849,30 @@
     function renderMorePage(main) {
       const items = isAdminLoggedIn
         ? [
-            { id: 'pendataan', title: 'Pendataan', desc: 'Pratinjau & export laporan transaksi serta bahan packing (.xlsx)', icon: 'fileSpreadsheet' },
-            { id: 'orders', title: 'Riwayat Nota', desc: 'Daftar transaksi, cetak struk & tombol Void', icon: 'receipt' },
-            { id: 'cashflow', title: 'Arus Kas', desc: 'Pemasukan, pengeluaran & saldo kas', icon: 'wallet' },
-            { id: 'layout', title: 'Layout Program', desc: 'Layout A4 Polaroid 2R & kertas ganci', icon: 'layout' },
-            { id: 'settings', title: 'Pengaturan', desc: 'Supabase, identitas toko, PIN & backup', icon: 'settings' }
+            { id: 'pendataan', label: 'Pendataan', desc: 'Pratinjau & Export Excel (.xlsx)', icon: 'fileSpreadsheet' },
+            { id: 'layout', label: 'Layout Program', desc: 'Layout A4 Polaroid & Kertas Ganci', icon: 'layout' },
+            { id: 'orders', label: 'Riwayat Nota', desc: 'Daftar nota & Void transaksi', icon: 'receipt' },
+            { id: 'cashflow', label: 'Arus Kas', desc: 'Pemasukan & pengeluaran', icon: 'wallet' },
+            { id: 'settings', label: 'Pengaturan', desc: 'Supabase, toko, PIN & backup', icon: 'settings' }
           ]
         : [
-            { id: 'layout', title: 'Layout Program', desc: 'Layout A4 Polaroid 2R & kertas ganci', icon: 'layout' }
+            { id: 'layout', label: 'Layout Program', desc: 'Layout A4 Polaroid & Kertas Ganci', icon: 'layout' },
+            { id: 'admin-login', label: 'Login Admin', desc: 'Buka Produk, Nota, Kas & Pengaturan', icon: 'lock' }
           ];
-      main.innerHTML = `<div class="space-y-4 animate-fade">
-        <div><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Menu Lainnya</h2><p class="text-xs text-slate-500">${isAdminLoggedIn ? 'Mode Administrator aktif' : 'Login Admin untuk membuka Riwayat Nota, Arus Kas & Pengaturan'}</p></div>
-        <div class="space-y-2.5">${items.map(it => `<button type="button" onclick="navigate('${it.id}')" class="w-full glass rounded-2xl p-4 flex items-center justify-between gap-3 text-left"><div class="flex items-center gap-3 min-w-0"><div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400 flex items-center justify-center shrink-0">${icon(it.icon, 'w-5 h-5')}</div><div class="min-w-0"><div class="font-bold text-sm truncate">${escapeHtml(it.title)}</div><div class="text-xs text-slate-500 truncate">${escapeHtml(it.desc)}</div></div></div>${icon('chevronRight', 'w-4 h-4 text-slate-400 shrink-0')}</button>`).join('')}</div>
-        ${!isAdminLoggedIn ? `<button type="button" onclick="openAdminLoginModal()" class="w-full h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs flex items-center justify-center gap-2">${icon('lock', 'w-4 h-4')}<span>Login Administrator</span></button>` : `<button type="button" onclick="handleAdminLogout()" class="w-full h-11 rounded-2xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 font-bold text-xs flex items-center justify-center gap-2">${icon('logOut', 'w-4 h-4')}<span>Keluar Mode Admin</span></button>`}
-      </div>`;
+      main.innerHTML = `<div class="space-y-3 animate-fade"><h2 class="text-lg font-bold">Menu Lainnya</h2><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${items.map(it => `<button type="button" onclick="${it.id === 'admin-login' ? 'openAdminLoginModal()' : `navigate('${it.id}')`}" class="glass rounded-2xl p-4 flex items-center gap-3.5 text-left hover:border-sky-400 transition"><div class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400 flex items-center justify-center shrink-0">${icon(it.icon, 'w-5 h-5')}</div><div class="min-w-0 flex-1"><div class="font-bold text-sm">${escapeHtml(it.label)}</div><div class="text-xs text-slate-500 truncate">${escapeHtml(it.desc)}</div></div>${icon('chevronRight', 'w-4 h-4 text-slate-400')}</button>`).join('')}</div></div>`;
     }
 
     // ==================== BOOT ====================
-    (function boot() {
-      const brandSvg = icon('sparkles', 'w-5 h-5');
-      const dBrand = document.getElementById('desktop-brand-icon');
-      const mBrand = document.getElementById('mobile-brand-icon');
-      if (dBrand) dBrand.innerHTML = brandSvg;
-      if (mBrand) mBrand.innerHTML = brandSvg;
-      const savedTheme = safeGetStorage(THEME_KEY);
-      applyTheme(savedTheme === 'dark');
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('desktop-brand-icon').innerHTML = icon('sparkles', 'w-5 h-5');
+      document.getElementById('mobile-brand-icon').innerHTML = icon('sparkles', 'w-4 h-4');
+      applyTheme(safeGetStorage(THEME_KEY) === 'dark');
       renderNavs();
       renderPage();
       checkSupabaseConnection();
-      document.getElementById('modal-root')?.addEventListener('click', e => { if (e.target.id === 'modal-root') closeModal(); });
-      document.getElementById('confirm-root')?.addEventListener('click', e => { if (e.target.id === 'confirm-root') e.currentTarget.classList.add('hidden'); });
-    })();
+      document.getElementById('modal-root').addEventListener('click', e => { if (e.target.id === 'modal-root') closeModal(); });
+      document.getElementById('confirm-root').addEventListener('click', e => { if (e.target.id === 'confirm-root') e.currentTarget.classList.add('hidden'); });
+    });
   </script>
 </body>
 </html>
