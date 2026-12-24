@@ -235,7 +235,7 @@
       safeSetStorage(SUPABASE_CONFIG_KEY, JSON.stringify(cfg));
     }
     let supabaseClient = null;
-    let supabaseStatusState = 'disconnected'; // 'disconnected' | 'checking' | 'connected' | 'error'
+    let supabaseStatusState = 'disconnected';
 
     function updateSupabaseHeaderStatus(status, customText) {
       supabaseStatusState = status || 'disconnected';
@@ -399,6 +399,27 @@
       }
     }
 
+    // ==================== MARKETPLACE FEE HELPERS ====================
+    function getProductFees(p) {
+      const platform = Number(p?.feePlatform) || 0;
+      const ongkir = Number(p?.feeOngkir) || 0;
+      const service = Number(p?.feeService) || 0;
+      const tax = Number(p?.feeTax) || 0;
+      return { platform, ongkir, service, tax, total: platform + ongkir + service + tax };
+    }
+    function getProductNetPayout(p) {
+      const price = Number(p?.price) || 0;
+      const fees = getProductFees(p).total;
+      return Math.max(0, price - fees);
+    }
+    function getProductNetProfit(p) {
+      const hpp = Number(p?.hpp) || 0;
+      const price = Number(p?.price) || 0;
+      const fees = getProductFees(p).total;
+      const payout = fees > 0 ? Math.max(0, price - fees) : price;
+      return payout - hpp;
+    }
+
     function icon(name, cls) {
       const c = cls || 'w-5 h-5';
       const attrs = `class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"`;
@@ -417,25 +438,16 @@
         moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
         search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
         plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
-        minus: '<line x1="5" y1="12" x2="19" y2="12"/>',
         x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
         trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
         edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
         chevronDown: '<polyline points="6 9 12 15 18 9"/>',
-        chevronLeft: '<polyline points="15 18 9 12 15 6"/>',
         chevronRight: '<polyline points="9 18 15 12 9 6"/>',
-        userPlus: '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>',
-        copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
-        printer: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
         download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
         upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
         eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
         eyeOff: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>',
         alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
-        refresh: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
-        percent: '<line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
-        arrowUpRight: '<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>',
-        arrowDownLeft: '<line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/>',
         check: '<polyline points="20 6 9 17 4 12"/>',
         qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="14" width="3" height="3"/><rect x="14" y="18" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/>',
         scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/>',
@@ -482,14 +494,7 @@
       return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     }
     function getPlatformPrefix(olshop) {
-      const map = {
-        'Shopee': 'SHP',
-        'TikTok Shop': 'TT',
-        'Tokopedia': 'TKP',
-        'WhatsApp': 'WA',
-        'Instagram': 'IG',
-        'Offline': 'OFF'
-      };
+      const map = { 'Shopee': 'SHP', 'TikTok Shop': 'TT', 'Tokopedia': 'TKP', 'WhatsApp': 'WA', 'Instagram': 'IG', 'Offline': 'OFF' };
       return map[olshop] || 'TRX';
     }
     function generateOrderId(olshop, timestamp) {
@@ -538,37 +543,19 @@
     }
     function createDemoState() {
       const products = [
-        { id: 'P-001', name: 'Tali Masker Mutiara Pastel', category: 'Aksesoris', hpp: 8000, price: 15000, stock: 28 },
-        { id: 'P-002', name: 'Konektor Masker Kristal', category: 'Aksesoris', hpp: 6000, price: 12000, stock: 18 },
-        { id: 'P-003', name: 'Undangan Digital Minimalis', category: 'Digital', hpp: 5000, price: 49000, stock: 99 },
-        { id: 'P-004', name: 'Stiker Label Custom A3+', category: 'Percetakan', hpp: 9000, price: 18000, stock: 14 },
-        { id: 'P-005', name: 'Gantungan Kunci Akrilik', category: 'Handmade', hpp: 11000, price: 22000, stock: 4 },
-        { id: 'P-006', name: 'Pouch Serut Handmade', category: 'Handmade', hpp: 12000, price: 24000, stock: 12 }
-      ];
-      const t1 = Date.now() - 5 * 86400000;
-      const t2 = Date.now() - 3 * 86400000;
-      const t3 = Date.now() - 1 * 86400000;
-      const t4 = Date.now() - 3600000;
-      const orders = [
-        { id: generateOrderId('Shopee', t1), date: offsetISO(5), createdAt: t1, olshop: 'Shopee', note: 'Packing bubble wrap', customers: [{ id: 'G-1', label: 'Cust Shopee 1', olshop: 'Shopee', items: [{ productId: 'P-001', name: 'Tali Masker Mutiara Pastel', price: 8000, hpp: 8000, qty: 2 }], subtotal: 16000 }, { id: 'G-2', label: 'Cust Shopee 2', olshop: 'Shopee', items: [{ productId: 'P-004', name: 'Stiker Label Custom A3+', price: 9000, hpp: 9000, qty: 1 }], subtotal: 9000 }], grandTotal: 25000, totalHpp: 25000, qtyTotal: 3 },
-        { id: generateOrderId('WhatsApp', t2), date: offsetISO(3), createdAt: t2, olshop: 'WhatsApp', note: '', customers: [{ id: 'G-3', label: 'Cust WhatsApp 1', olshop: 'WhatsApp', items: [{ productId: 'P-003', name: 'Undangan Digital Minimalis', price: 5000, hpp: 5000, qty: 1 }], subtotal: 5000 }], grandTotal: 5000, totalHpp: 5000, qtyTotal: 1 },
-        { id: generateOrderId('TikTok Shop', t3), date: offsetISO(1), createdAt: t3, olshop: 'TikTok Shop', note: 'Kirim sore', customers: [{ id: 'G-4', label: 'Cust TikTok Shop 1', olshop: 'TikTok Shop', items: [{ productId: 'P-006', name: 'Pouch Serut Handmade', price: 12000, hpp: 12000, qty: 2 }, { productId: 'P-002', name: 'Konektor Masker Kristal', price: 6000, hpp: 6000, qty: 1 }], subtotal: 30000 }], grandTotal: 30000, totalHpp: 30000, qtyTotal: 3 },
-        { id: generateOrderId('Shopee', t4), date: todayISO(), createdAt: t4, olshop: 'Shopee', note: '', customers: [{ id: 'G-5', label: 'Cust Shopee 1', olshop: 'Shopee', items: [{ productId: 'P-003', name: 'Undangan Digital Minimalis', price: 5000, hpp: 5000, qty: 1 }], subtotal: 5000 }], grandTotal: 5000, totalHpp: 5000, qtyTotal: 1 }
-      ];
-      const cashflows = [
-        { id: 'CF-1', date: offsetISO(5), type: 'in', category: 'Penjualan', amount: 25000, note: `Nota ${orders[0].id}`, orderId: orders[0].id },
-        { id: 'CF-2', date: offsetISO(4), type: 'out', category: 'Bahan Baku', amount: 35000, note: 'Belanja manik & mutiara pastel', orderId: null },
-        { id: 'CF-3', date: offsetISO(3), type: 'in', category: 'Penjualan', amount: 5000, note: `Nota ${orders[1].id}`, orderId: orders[1].id },
-        { id: 'CF-4', date: offsetISO(1), type: 'in', category: 'Penjualan', amount: 30000, note: `Nota ${orders[2].id}`, orderId: orders[2].id },
-        { id: 'CF-5', date: todayISO(), type: 'in', category: 'Penjualan', amount: 5000, note: `Nota ${orders[3].id}`, orderId: orders[3].id }
+        { id: 'P-001', name: 'Kalender 2027 kecil', category: 'Lainnya', hpp: 5200, price: 9800, stock: 1000, feePlatform: 2181, feeOngkir: 735, feeService: 637, feeTax: 49 },
+        { id: 'P-002', name: 'Tali Masker Mutiara Pastel', category: 'Aksesoris', hpp: 8000, price: 15000, stock: 28, feePlatform: 0, feeOngkir: 0, feeService: 0, feeTax: 0 },
+        { id: 'P-003', name: 'Undangan Digital Minimalis', category: 'Digital', hpp: 5000, price: 49000, stock: 99, feePlatform: 0, feeOngkir: 0, feeService: 0, feeTax: 0 },
+        { id: 'P-004', name: 'Stiker Label Custom A3+', category: 'Percetakan', hpp: 9000, price: 18000, stock: 14, feePlatform: 0, feeOngkir: 0, feeService: 0, feeTax: 0 },
+        { id: 'P-005', name: 'Gantungan Kunci Akrilik', category: 'Handmade', hpp: 11000, price: 22000, stock: 4, feePlatform: 0, feeOngkir: 0, feeService: 0, feeTax: 0 }
       ];
       return {
         settings: { storeName: 'craftkita.id', tagline: 'Craft • Percetakan • Undangan Digital', whatsapp: '0812-3456-7890', footerNote: 'Terima kasih telah berbelanja di craftkita.id!' },
         products,
         materials: createDemoMaterials(),
         materialCategories: [...DEFAULT_MATERIAL_CATEGORIES],
-        orders,
-        cashflows,
+        orders: [],
+        cashflows: [],
         opnameHistory: [],
         draft: emptyDraft('Shopee')
       };
@@ -582,7 +569,11 @@
         id: String(p.id || uid('P')), name: String(p.name || 'Produk'), category: String(p.category || 'Lainnya'),
         hpp: Number.isFinite(Number(p.hpp)) ? Math.max(0, Number(p.hpp)) : 0,
         price: Number.isFinite(Number(p.price)) ? Math.max(0, Number(p.price)) : 0,
-        stock: Number.isFinite(Number(p.stock)) ? Math.max(0, Math.round(Number(p.stock))) : 0
+        stock: Number.isFinite(Number(p.stock)) ? Math.max(0, Math.round(Number(p.stock))) : 0,
+        feePlatform: Number.isFinite(Number(p.feePlatform)) ? Math.max(0, Math.round(Number(p.feePlatform))) : 0,
+        feeOngkir: Number.isFinite(Number(p.feeOngkir)) ? Math.max(0, Math.round(Number(p.feeOngkir))) : 0,
+        feeService: Number.isFinite(Number(p.feeService)) ? Math.max(0, Math.round(Number(p.feeService))) : 0,
+        feeTax: Number.isFinite(Number(p.feeTax)) ? Math.max(0, Math.round(Number(p.feeTax))) : 0
       })) : demo.products;
       const materials = Array.isArray(raw.materials) && raw.materials.length ? raw.materials.map(m => ({
         id: String(m.id || uid('M')), name: String(m.name || 'Bahan'), category: String(m.category || 'Packing'),
@@ -725,7 +716,6 @@
       const root = document.getElementById('confirm-root');
       const panel = document.getElementById('confirm-panel');
       if (!root || !panel) return;
-      const cbHTML = opts.checkboxLabel ? `<label class="flex items-center gap-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-sky-50/70 dark:bg-slate-800/70 p-2.5 rounded-xl cursor-pointer select-none"><input type="checkbox" id="confirm-checkbox" checked class="w-4 h-4 rounded accent-sky-500" /><span>${escapeHtml(opts.checkboxLabel)}</span></label>` : '';
       panel.innerHTML = `
         <div class="space-y-4">
           <div class="flex items-start gap-3">
@@ -735,7 +725,6 @@
               <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">${escapeHtml(opts.message || 'Yakin?')}</p>
             </div>
           </div>
-          ${cbHTML}
           <div class="grid grid-cols-2 gap-2.5 pt-1">
             <button type="button" id="confirm-cancel-btn" class="h-10 rounded-xl glass-soft font-semibold text-xs sm:text-sm">Batal</button>
             <button type="button" id="confirm-ok-btn" class="h-10 rounded-xl font-bold text-xs sm:text-sm text-white ${opts.danger ? 'bg-rose-500 hover:bg-rose-600' : 'bg-gradient-to-r from-sky-500 to-blue-600'}">${escapeHtml(opts.confirmText || 'Ya, Lanjutkan')}</button>
@@ -745,10 +734,8 @@
       root.classList.remove('hidden');
       document.getElementById('confirm-cancel-btn').onclick = () => root.classList.add('hidden');
       document.getElementById('confirm-ok-btn').onclick = () => {
-        const cb = document.getElementById('confirm-checkbox');
-        const checked = cb ? cb.checked : false;
         root.classList.add('hidden');
-        if (typeof opts.onConfirm === 'function') opts.onConfirm(checked);
+        if (typeof opts.onConfirm === 'function') opts.onConfirm();
       };
     }
 
@@ -918,7 +905,7 @@
       navigate('dashboard');
     }
 
-    // ==================== DASHBOARD (NO OPNAME QR BUTTON) ====================
+    // ==================== DASHBOARD ====================
     function onChangeDashOlshop(val) {
       ui.dashOlshopFilter = val || 'Semua';
       renderDashboardPage(document.getElementById('main-content'));
@@ -950,19 +937,16 @@
             <h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Dashboard</h2>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Ringkasan performa ${escapeHtml(state.settings.storeName)} hari ini (${formatDateShort(today)})</p>
           </div>
-
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="glass rounded-2xl p-4"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Hari Ini (HPP)</div><div class="font-extrabold text-base sm:text-xl text-sky-600 dark:text-sky-400 mt-1 whitespace-nowrap">${formatRp(todayOmzet)}</div><div class="text-[10px] text-slate-400 mt-0.5">${todayOrders.length} nota hari ini</div></div>
             <div class="glass rounded-2xl p-4"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Nota</div><div class="font-extrabold text-base sm:text-xl mt-1">${state.orders.length}</div><div class="text-[10px] text-slate-400 mt-0.5">Semua riwayat</div></div>
             <div class="glass rounded-2xl p-4"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Produk</div><div class="font-extrabold text-base sm:text-xl mt-1">${state.products.length}</div><div class="text-[10px] text-slate-400 mt-0.5">${state.materials.length} bahan/packing</div></div>
             <div class="glass rounded-2xl p-4"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Stok Menipis</div><div class="font-extrabold text-base sm:text-xl mt-1 ${lowTotal ? 'text-rose-500' : 'text-emerald-600'}">${lowTotal}</div><div class="text-[10px] text-slate-400 mt-0.5">${lowProducts.length} produk &bull; ${lowMaterials.length} bahan</div></div>
           </div>
-
           <div class="glass rounded-3xl p-4 sm:p-5">
             <h3 class="font-bold text-sm sm:text-base mb-3">Transaksi 7 Hari Terakhir</h3>
             <div class="w-full h-56 relative"><canvas id="sales-chart"></canvas></div>
           </div>
-
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div class="glass rounded-3xl p-4 sm:p-5 space-y-3">
               <div class="flex items-center justify-between gap-2">
@@ -986,7 +970,6 @@
                 </div>
               </div>
             </div>
-
             <div class="glass rounded-3xl p-4 sm:p-5 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <h3 class="font-bold text-sm sm:text-base">Peringatan Stok Menipis</h3>
@@ -1081,12 +1064,6 @@
       }
       saveState(); refreshPOSHeaderBadge(); refreshPOSCheckout();
     }
-    function removeDraftItem(gid, pid) {
-      const g = state.draft.groups.find(x => x.id === gid);
-      if (!g) return;
-      g.items = g.items.filter(x => x.productId !== pid);
-      saveState(); refreshPOSHeaderBadge(); refreshPOSCheckout();
-    }
     function confirmResetDraft() {
       if (!state.draft.groups.length) return;
       openConfirm({ title: 'Reset Draft Nota?', message: 'Semua grup Cust di draft akan dikosongkan.', confirmText: 'Ya, Reset', danger: true, onConfirm: () => { state.draft = emptyDraft(state.draft.olshop); saveState(); refreshPOSHeaderBadge(); refreshPOSCheckout(); showToast('Draft direset', 'info'); } });
@@ -1168,38 +1145,107 @@
       refreshPOSCatalog(); refreshPOSCheckout();
     }
 
-    // ==================== PRODUCTS (ADMIN) ====================
+    // ==================== PRODUCTS & HPP (WITH MARKETPLACE FEES %) ====================
     function renderProductsPage(main) {
       const q = ui.productSearch.trim().toLowerCase();
       const filtered = state.products.filter(p => !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
       main.innerHTML = `<div class="space-y-4 animate-fade">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Produk &amp; HPP</h2><p class="text-xs text-slate-500">Kelola harga modal, harga jual, dan stok produk jadi.</p></div>
+          <div><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Produk &amp; HPP</h2><p class="text-xs text-slate-500">Kelola harga modal, harga jual, potongan marketplace, dan stok produk jadi.</p></div>
           <button type="button" onclick="openProductModal('')" class="h-10 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold flex items-center gap-1.5">${icon('plus', 'w-4 h-4')}<span>Tambah Produk</span></button>
         </div>
         <div class="glass rounded-2xl p-2"><input type="search" value="${escapeHtml(ui.productSearch)}" oninput="ui.productSearch=this.value; renderProductsPage(document.getElementById('main-content'));" placeholder="Cari produk..." class="w-full h-10 px-4 rounded-xl bg-white/85 dark:bg-slate-900/75 border border-sky-100 dark:border-slate-700 text-sm" /></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          ${filtered.map(p => `<div class="glass rounded-2xl p-4 space-y-2.5">
-            <div class="flex justify-between items-start gap-2"><div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">${escapeHtml(p.category)}</span><h4 class="font-bold text-sm mt-1">${escapeHtml(p.name)}</h4></div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.stock <= 5 ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-700'}">Stok ${p.stock}</span></div>
-            <div class="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-slate-200/70 dark:border-slate-700/70"><div><div class="text-[10px] text-slate-500">HPP</div><div class="font-semibold">${formatRp(p.hpp)}</div></div><div><div class="text-[10px] text-slate-500">Jual</div><div class="font-bold text-sky-600">${formatRp(p.price)}</div></div><div><div class="text-[10px] text-slate-500">Bersih</div><div class="font-bold text-emerald-600">${formatRp(p.price - p.hpp)}</div></div></div>
-            <div class="grid grid-cols-2 gap-2"><button type="button" onclick="openProductModal('${escapeHtml(p.id)}')" class="h-9 rounded-xl glass-soft text-xs font-bold">Edit</button><button type="button" onclick="deleteProduct('${escapeHtml(p.id)}')" class="h-9 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 text-xs font-bold">Hapus</button></div>
-          </div>`).join('')}
+          ${filtered.map(p => {
+            const fees = getProductFees(p);
+            const payout = getProductNetPayout(p);
+            const netProfit = getProductNetProfit(p);
+            return `<div class="glass rounded-2xl p-4 space-y-2.5">
+              <div class="flex justify-between items-start gap-2">
+                <div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">${escapeHtml(p.category)}</span><h4 class="font-bold text-sm mt-1">${escapeHtml(p.name)}</h4></div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.stock <= 5 ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-700'}">Stok ${p.stock}</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+                <div><div class="text-[10px] text-slate-500">HPP</div><div class="font-semibold">${formatRp(p.hpp)}</div></div>
+                <div><div class="text-[10px] text-slate-500">Jual${fees.total > 0 ? '<br><span class="text-[9px] text-amber-600">Cair ' + formatRp(payout) + '</span>' : ''}</div><div class="font-bold text-sky-600">${formatRp(p.price)}</div></div>
+                <div><div class="text-[10px] text-slate-500">Bersih</div><div class="font-bold ${netProfit < 0 ? 'text-rose-500' : 'text-emerald-600'}">${formatRp(netProfit)}</div></div>
+              </div>
+              ${fees.total > 0 ? `<div class="text-[10px] text-slate-500 dark:text-slate-400 bg-sky-50/70 dark:bg-slate-800/70 px-2.5 py-1.5 rounded-xl flex justify-between"><span>Potongan Marketplace</span><span class="font-bold text-rose-500">-${formatRp(fees.total)} (${p.price > 0 ? ((fees.total / p.price) * 100).toFixed(2) : '0'}%)</span></div>` : ''}
+              <div class="grid grid-cols-2 gap-2"><button type="button" onclick="openProductModal('${escapeHtml(p.id)}')" class="h-9 rounded-xl glass-soft text-xs font-bold">Edit</button><button type="button" onclick="deleteProduct('${escapeHtml(p.id)}')" class="h-9 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 text-xs font-bold">Hapus</button></div>
+            </div>`;
+          }).join('')}
         </div>
       </div>`;
     }
+
+    function updateProductModalPreview() {
+      const price = Math.max(0, Number(document.getElementById('pf-price')?.value) || 0);
+      const hpp = Math.max(0, Number(document.getElementById('pf-hpp')?.value) || 0);
+      const fPlat = Math.max(0, Number(document.getElementById('pf-fee-platform')?.value) || 0);
+      const fOngk = Math.max(0, Number(document.getElementById('pf-fee-ongkir')?.value) || 0);
+      const fServ = Math.max(0, Number(document.getElementById('pf-fee-service')?.value) || 0);
+      const fTax = Math.max(0, Number(document.getElementById('pf-fee-tax')?.value) || 0);
+      const totalFees = fPlat + fOngk + fServ + fTax;
+      const payout = Math.max(0, price - totalFees);
+      const profit = totalFees > 0 ? (payout - hpp) : (price - hpp);
+      const el = document.getElementById('pf-preview');
+      if (el) {
+        el.innerHTML = `<div class="flex justify-between"><span>Total Potongan (${price > 0 ? ((totalFees / price) * 100).toFixed(2) : '0'}%)</span><span class="font-bold text-rose-500">-${formatRp(totalFees)}</span></div>
+          <div class="flex justify-between"><span>Penghasilan Akhir (Cair)</span><span class="font-bold text-sky-600">${formatRp(payout)}</span></div>
+          <div class="flex justify-between pt-1 border-t border-sky-200/70 dark:border-slate-700/70"><span>Bersih Diterima (Cair - HPP)</span><span class="font-extrabold ${profit < 0 ? 'text-rose-500' : 'text-emerald-600'}">${formatRp(profit)}</span></div>`;
+      }
+    }
+
+    function applyShopeePresetToModal() {
+      const priceEl = document.getElementById('pf-price');
+      const price = Math.max(0, Number(priceEl?.value) || 0);
+      if (price <= 0) { showToast('Isi Harga Jual terlebih dahulu', 'warning'); return; }
+      document.getElementById('pf-fee-platform').value = Math.round(price * 0.222551);
+      document.getElementById('pf-fee-ongkir').value = Math.round(price * 0.075);
+      document.getElementById('pf-fee-service').value = Math.round(price * 0.065);
+      document.getElementById('pf-fee-tax').value = Math.round(price * 0.005);
+      updateProductModalPreview();
+      showToast('Preset Shopee (36,76%) diterapkan', 'success');
+    }
+
     function openProductModal(id) {
       const p = id ? state.products.find(x => x.id === id) : null;
       openModal(`<div class="space-y-4"><div class="flex items-center justify-between"><h3 class="font-extrabold text-base">${p ? 'Edit Produk' : 'Tambah Produk'}</h3><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
         <form onsubmit="saveProductForm(event, '${escapeHtml(p ? p.id : '')}')" class="space-y-3">
           <div><label class="block text-xs font-semibold mb-1">Nama Produk</label><input id="pf-name" required value="${escapeHtml(p ? p.name : '')}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div>
           <div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold mb-1">Kategori</label><select id="pf-category" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm">${CATEGORIES.map(c => `<option value="${c}" ${p && p.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div><div><label class="block text-xs font-semibold mb-1">Stok</label><input id="pf-stock" type="number" min="0" required value="${p ? p.stock : 10}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div></div>
-          <div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold mb-1">HPP (Rp)</label><input id="pf-hpp" type="number" min="0" required value="${p ? p.hpp : 0}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div><div><label class="block text-xs font-semibold mb-1">Harga Jual (Rp)</label><input id="pf-price" type="number" min="0" required value="${p ? p.price : 0}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm font-bold" /></div></div>
-          <div class="grid grid-cols-2 gap-2.5 pt-2"><button type="button" onclick="closeModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs">Batal</button><button type="submit" class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs">Simpan</button></div>
+          <div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold mb-1">HPP (Rp)</label><input id="pf-hpp" type="number" min="0" required oninput="updateProductModalPreview()" value="${p ? p.hpp : 0}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div><div><label class="block text-xs font-semibold mb-1">Harga Jual (Rp)</label><input id="pf-price" type="number" min="0" required oninput="updateProductModalPreview()" value="${p ? p.price : 0}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm font-bold" /></div></div>
+          <div class="p-3 rounded-2xl bg-sky-50/70 dark:bg-slate-800/70 border border-sky-200/70 dark:border-slate-700/70 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-sky-700 dark:text-sky-300">Potongan Marketplace (Rp)</span>
+              <button type="button" onclick="applyShopeePresetToModal()" class="h-7 px-2.5 rounded-lg bg-orange-500 text-white text-[10px] font-bold active:scale-95 transition">Isi Preset Shopee (36,76%)</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-[10px] text-slate-500 mb-0.5">Biaya Platform (22,26%)</label><input id="pf-fee-platform" type="number" min="0" oninput="updateProductModalPreview()" value="${p ? (p.feePlatform || 0) : 0}" class="w-full h-9 px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-700 text-xs" /></div>
+              <div><label class="block text-[10px] text-slate-500 mb-0.5">Gratis Ongkir XTRA (7,5%)</label><input id="pf-fee-ongkir" type="number" min="0" oninput="updateProductModalPreview()" value="${p ? (p.feeOngkir || 0) : 0}" class="w-full h-9 px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-700 text-xs" /></div>
+              <div><label class="block text-[10px] text-slate-500 mb-0.5">Biaya Layanan (6,5%)</label><input id="pf-fee-service" type="number" min="0" oninput="updateProductModalPreview()" value="${p ? (p.feeService || 0) : 0}" class="w-full h-9 px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-700 text-xs" /></div>
+              <div><label class="block text-[10px] text-slate-500 mb-0.5">Pajak (0,5%)</label><input id="pf-fee-tax" type="number" min="0" oninput="updateProductModalPreview()" value="${p ? (p.feeTax || 0) : 0}" class="w-full h-9 px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-700 text-xs" /></div>
+            </div>
+            <div id="pf-preview" class="text-xs space-y-1 pt-1"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 pt-1"><button type="button" onclick="closeModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs">Batal</button><button type="submit" class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs">Simpan</button></div>
         </form></div>`);
+      updateProductModalPreview();
     }
+
     function saveProductForm(e, id) {
       e.preventDefault();
-      const data = { name: document.getElementById('pf-name').value.trim(), category: document.getElementById('pf-category').value, stock: Math.max(0, Math.round(Number(document.getElementById('pf-stock').value) || 0)), hpp: Math.max(0, Number(document.getElementById('pf-hpp').value) || 0), price: Math.max(0, Number(document.getElementById('pf-price').value) || 0) };
+      const data = {
+        name: document.getElementById('pf-name').value.trim(),
+        category: document.getElementById('pf-category').value,
+        stock: Math.max(0, Math.round(Number(document.getElementById('pf-stock').value) || 0)),
+        hpp: Math.max(0, Number(document.getElementById('pf-hpp').value) || 0),
+        price: Math.max(0, Number(document.getElementById('pf-price').value) || 0),
+        feePlatform: Math.max(0, Math.round(Number(document.getElementById('pf-fee-platform').value) || 0)),
+        feeOngkir: Math.max(0, Math.round(Number(document.getElementById('pf-fee-ongkir').value) || 0)),
+        feeService: Math.max(0, Math.round(Number(document.getElementById('pf-fee-service').value) || 0)),
+        feeTax: Math.max(0, Math.round(Number(document.getElementById('pf-fee-tax').value) || 0))
+      };
       if (id) { Object.assign(state.products.find(x => x.id === id) || {}, data); showToast('Produk diperbarui', 'success'); }
       else { state.products.push(Object.assign({ id: uid('P') }, data)); showToast('Produk ditambahkan', 'success'); }
       saveState(); closeModal(); renderPage();
@@ -1307,9 +1353,8 @@
       if (ui.page === 'opname') renderOpnamePage(document.getElementById('main-content'));
     }
 
-    // ==================== PENDATAAN (DROPDOWN + MODAL LIHAT & EXPORT) ====================
+    // ==================== PENDATAAN ====================
     function filterOrdersByPeriod(period) {
-      const now = new Date();
       const today = todayISO();
       const curYM = today.slice(0, 7);
       const curY = today.slice(0, 4);
@@ -1325,21 +1370,13 @@
     function getPeriodLabel(period) {
       return { daily: 'Harian (Hari Ini)', weekly: 'Mingguan (7 Hari Terakhir)', monthly: 'Bulanan (Bulan Ini)', yearly: 'Tahunan (Tahun Ini)', all: 'Semua Transaksi' }[period] || 'Semua Transaksi';
     }
-    function onChangePendataanPeriod(val) {
-      ui.pendataanPeriod = val || 'daily';
-      renderPendataanPage(document.getElementById('main-content'));
-    }
+    function onChangePendataanPeriod(val) { ui.pendataanPeriod = val || 'daily'; renderPendataanPage(document.getElementById('main-content')); }
     function buildOrderExportRows(orders) {
       const rows = []; let no = 1;
-      orders.forEach(o => {
-        (o.customers || []).forEach(c => {
-          (c.items || []).forEach(it => {
-            const hpp = getItemHpp(it);
-            const qty = Number(it.qty) || 0;
-            rows.push({ No: no++, 'No Trx': o.id, Nama: c.label || '-', Platform: c.olshop || o.olshop || '-', 'Nama Barang': it.name || '-', Qty: qty, HPP: hpp, 'Harga Bersih': hpp * qty, Keterangan: (o.note && String(o.note).trim()) ? String(o.note).trim() : '-' });
-          });
-        });
-      });
+      orders.forEach(o => (o.customers || []).forEach(c => (c.items || []).forEach(it => {
+        const hpp = getItemHpp(it); const qty = Number(it.qty) || 0;
+        rows.push({ No: no++, 'No Trx': o.id, Nama: c.label || '-', Platform: c.olshop || o.olshop || '-', 'Nama Barang': it.name || '-', Qty: qty, HPP: hpp, 'Harga Bersih': hpp * qty, Keterangan: (o.note && String(o.note).trim()) ? String(o.note).trim() : '-' });
+      })));
       return rows;
     }
     function buildMaterialExportRows() {
@@ -1350,46 +1387,34 @@
       });
     }
     function openPendataanOrdersModal(period) {
-      const list = filterOrdersByPeriod(period);
-      const rows = buildOrderExportRows(list);
-      const label = getPeriodLabel(period);
-      openModal(`<div class="space-y-4">
-        <div class="flex items-center justify-between gap-2"><div><h3 class="font-extrabold text-base">Pratinjau Transaksi</h3><p class="text-[11px] text-slate-500">${escapeHtml(label)} &bull; ${list.length} nota (${rows.length} baris)</p></div><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
+      const list = filterOrdersByPeriod(period); const rows = buildOrderExportRows(list); const label = getPeriodLabel(period);
+      openModal(`<div class="space-y-4"><div class="flex items-center justify-between gap-2"><div><h3 class="font-extrabold text-base">Pratinjau Transaksi</h3><p class="text-[11px] text-slate-500">${escapeHtml(label)} &bull; ${list.length} nota (${rows.length} baris)</p></div><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
         ${rows.length ? `<div class="overflow-x-auto max-h-[55vh] border border-slate-200/70 dark:border-slate-700/70 rounded-2xl"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="bg-sky-50/90 dark:bg-slate-800/90 sticky top-0 text-[11px] uppercase text-slate-500"><tr><th class="px-3 py-2">No</th><th class="px-3 py-2">No Trx</th><th class="px-3 py-2">Nama</th><th class="px-3 py-2">Platform</th><th class="px-3 py-2">Nama Barang</th><th class="px-3 py-2 text-center">Qty</th><th class="px-3 py-2 text-right">HPP</th><th class="px-3 py-2 text-right">Harga Bersih</th><th class="px-3 py-2">Keterangan</th></tr></thead><tbody class="divide-y divide-slate-200/60 dark:divide-slate-700/60">${rows.map(r => `<tr><td class="px-3 py-2">${r.No}</td><td class="px-3 py-2 font-mono font-bold">${escapeHtml(r['No Trx'])}</td><td class="px-3 py-2">${escapeHtml(r.Nama)}</td><td class="px-3 py-2">${escapeHtml(r.Platform)}</td><td class="px-3 py-2">${escapeHtml(r['Nama Barang'])}</td><td class="px-3 py-2 text-center font-bold">${r.Qty}</td><td class="px-3 py-2 text-right">${formatRp(r.HPP)}</td><td class="px-3 py-2 text-right font-bold text-sky-600">${formatRp(r['Harga Bersih'])}</td><td class="px-3 py-2">${escapeHtml(r.Keterangan)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="p-8 text-center text-xs text-slate-500 glass-soft rounded-2xl">Belum ada transaksi pada periode <b>${escapeHtml(label)}</b>.</div>`}
-        <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="closeModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs">Tutup</button><button type="button" onclick="exportOrdersExcel('${escapeHtml(period)}')" class="h-11 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Export (.xlsx)</span></button></div>
-      </div>`);
+        <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="closeModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs">Tutup</button><button type="button" onclick="exportOrdersExcel('${escapeHtml(period)}')" class="h-11 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Export (.xlsx)</span></button></div></div>`);
     }
     function openPendataanMaterialsModal() {
       const rows = buildMaterialExportRows();
-      openModal(`<div class="space-y-4">
-        <div class="flex items-center justify-between gap-2"><div><h3 class="font-extrabold text-base">Pratinjau Bahan &amp; Packing</h3><p class="text-[11px] text-slate-500">${rows.length} item tercatat</p></div><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
+      openModal(`<div class="space-y-4"><div class="flex items-center justify-between gap-2"><div><h3 class="font-extrabold text-base">Pratinjau Bahan &amp; Packing</h3><p class="text-[11px] text-slate-500">${rows.length} item tercatat</p></div><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
         <div class="overflow-x-auto max-h-[55vh] border border-slate-200/70 dark:border-slate-700/70 rounded-2xl"><table class="w-full text-xs text-left whitespace-nowrap"><thead class="bg-sky-50/90 dark:bg-slate-800/90 sticky top-0 text-[11px] uppercase text-slate-500"><tr><th class="px-3 py-2">No</th><th class="px-3 py-2">ID</th><th class="px-3 py-2">Nama Bahan</th><th class="px-3 py-2">Kategori</th><th class="px-3 py-2 text-center">Sistem</th><th class="px-3 py-2 text-center">Fisik</th><th class="px-3 py-2 text-center">Selisih</th><th class="px-3 py-2">Keterangan</th></tr></thead><tbody class="divide-y divide-slate-200/60 dark:divide-slate-700/60">${rows.map(r => `<tr><td class="px-3 py-2">${r.No}</td><td class="px-3 py-2 font-mono font-bold">${escapeHtml(r.ID)}</td><td class="px-3 py-2 font-semibold">${escapeHtml(r['Nama Bahan'])}</td><td class="px-3 py-2">${escapeHtml(r.Kategori)}</td><td class="px-3 py-2 text-center">${r['Stok Sistem']}</td><td class="px-3 py-2 text-center font-bold">${r['Stok Fisik']}</td><td class="px-3 py-2 text-center font-bold ${r.Selisih < 0 ? 'text-rose-500' : r.Selisih > 0 ? 'text-emerald-600' : ''}">${r.Selisih}</td><td class="px-3 py-2">${escapeHtml(r.Keterangan)}</td></tr>`).join('')}</tbody></table></div>
-        <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="closeModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs">Tutup</button><button type="button" onclick="exportPackingMaterialsExcel()" class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Export (.xlsx)</span></button></div>
-      </div>`);
+        <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="closeModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs">Tutup</button><button type="button" onclick="exportPackingMaterialsExcel()" class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Export (.xlsx)</span></button></div></div>`);
     }
     function exportOrdersExcel(period) {
-      const list = filterOrdersByPeriod(period);
-      const rows = buildOrderExportRows(list);
+      const list = filterOrdersByPeriod(period); const rows = buildOrderExportRows(list);
       if (!rows.length) { showToast('Tidak ada transaksi pada periode ini.', 'warning'); return; }
       if (typeof XLSX === 'undefined') { showToast('Library Excel belum termuat.', 'error'); return; }
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Transaksi');
-      XLSX.writeFile(wb, `craftkita-transaksi-${period}-${todayISO()}.xlsx`);
+      const ws = XLSX.utils.json_to_sheet(rows); const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Transaksi'); XLSX.writeFile(wb, `craftkita-transaksi-${period}-${todayISO()}.xlsx`);
       showToast('File Excel transaksi berhasil diunduh!', 'success');
     }
     function exportPackingMaterialsExcel() {
       const rows = buildMaterialExportRows();
       if (typeof XLSX === 'undefined') { showToast('Library Excel belum termuat.', 'error'); return; }
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Bahan Packing');
-      XLSX.writeFile(wb, `craftkita-bahan-packing-${todayISO()}.xlsx`);
+      const ws = XLSX.utils.json_to_sheet(rows); const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Bahan Packing'); XLSX.writeFile(wb, `craftkita-bahan-packing-${todayISO()}.xlsx`);
       showToast('File Excel bahan packing berhasil diunduh!', 'success');
     }
     function renderPendataanPage(main) {
-      const p = ui.pendataanPeriod || 'daily';
-      const list = filterOrdersByPeriod(p);
+      const p = ui.pendataanPeriod || 'daily'; const list = filterOrdersByPeriod(p);
       const total = list.reduce((a, o) => a + (o.grandTotal || 0), 0);
       main.innerHTML = `<div class="space-y-4 animate-fade">
         <div><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Pendataan</h2><p class="text-xs text-slate-500">Lihat pratinjau dan ekspor laporan transaksi maupun penggunaan bahan ke Excel (.xlsx).</p></div>
@@ -1414,7 +1439,7 @@
       </div>`;
     }
 
-    // ==================== RIWAYAT NOTA (RINGKAS, ADMIN ONLY) ====================
+    // ==================== RIWAYAT NOTA ====================
     function renderOrdersPage(main) {
       const q = ui.orderSearch.trim().toLowerCase();
       const filtered = state.orders.filter(o => !q || o.id.toLowerCase().includes(q) || o.olshop.toLowerCase().includes(q));
@@ -1430,7 +1455,6 @@
     function deleteOrder(id) {
       openConfirm({ title: `Hapus Nota ${id}?`, message: 'Nota dan arus kas terkait akan dihapus.', confirmText: 'Ya, Hapus', danger: true, onConfirm: () => { state.orders = state.orders.filter(x => x.id !== id); state.cashflows = state.cashflows.filter(c => c.orderId !== id); saveState(); renderPage(); } });
     }
-
     function openReceiptModal(orderId) {
       const o = state.orders.find(x => x.id === orderId); if (!o) return;
       openModal(`<div class="space-y-4"><div class="flex items-center justify-between"><h3 class="font-extrabold text-base">Struk / 1 Nota</h3><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
@@ -1451,7 +1475,7 @@
       try { const ta = document.createElement('textarea'); ta.value = lines.join('\n'); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); showToast('Struk disalin!', 'success'); } catch (e) {}
     }
 
-    // ==================== ARUS KAS (ADMIN) ====================
+    // ==================== ARUS KAS ====================
     function renderCashflowPage(main) {
       const totalIn = state.cashflows.filter(c => c.type === 'in').reduce((a, c) => a + c.amount, 0);
       const totalOut = state.cashflows.filter(c => c.type === 'out').reduce((a, c) => a + c.amount, 0);
@@ -1474,7 +1498,7 @@
       saveState(); closeModal(); renderPage();
     }
 
-    // ==================== PENGATURAN + SUPABASE (ADMIN) ====================
+    // ==================== PENGATURAN ====================
     function renderSettingsPage(main) {
       const cfg = getSupabaseCfg();
       const sbBadgeCls = supabaseStatusState === 'connected'
@@ -1490,7 +1514,6 @@
 
       main.innerHTML = `<div class="space-y-4 animate-fade">
         <div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Pengaturan</h2><p class="text-xs text-emerald-600 font-semibold">Mode Administrator Aktif</p></div><button type="button" onclick="handleAdminLogout()" class="h-9 px-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 text-xs font-bold">Keluar Mode Admin</button></div>
-
         <form onsubmit="saveAndTestSupabase(event)" class="glass rounded-3xl p-4 sm:p-5 space-y-3">
           <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2">${icon('cloud', 'w-5 h-5 text-sky-500')}<h3 class="font-bold text-sm sm:text-base">Koneksi Supabase Cloud</h3></div><span id="sb-status" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${sbBadgeCls}">${sbBadgeText}</span></div>
           <p class="text-[11px] text-slate-500">Isi <b>Project URL</b> &amp; <b>Anon Key</b> Supabase Anda. Buat tabel <code>craftkita_store (id text primary key, data jsonb, updated_at timestamptz)</code> di SQL Editor.</p>
@@ -1505,20 +1528,17 @@
             <button type="button" onclick="pullStateFromSupabase()" class="h-10 px-4 rounded-xl glass-soft text-xs font-bold text-sky-600 flex items-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Pull dari Cloud</span></button>
           </div>
         </form>
-
         <form onsubmit="saveSettingsForm(event)" class="glass rounded-3xl p-4 sm:p-5 space-y-3">
           <h3 class="font-bold text-sm sm:text-base">Identitas Toko</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><input id="st-name" value="${escapeHtml(state.settings.storeName)}" placeholder="Nama Toko" class="h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /><input id="st-wa" value="${escapeHtml(state.settings.whatsapp)}" placeholder="No. WhatsApp" class="h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div>
           <input id="st-tagline" value="${escapeHtml(state.settings.tagline)}" placeholder="Tagline" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" />
           <button type="submit" class="h-10 px-5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold">Simpan Identitas</button>
         </form>
-
         <form onsubmit="changeAdminPinForm(event)" class="glass rounded-3xl p-4 sm:p-5 space-y-3">
           <h3 class="font-bold text-sm sm:text-base">Ganti PIN Administrator</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><input id="pin-old" type="password" inputmode="numeric" required placeholder="PIN Lama" class="h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /><input id="pin-new" type="password" inputmode="numeric" minlength="4" maxlength="10" required placeholder="PIN Baru (min. 4 digit)" class="h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div>
           <button type="submit" class="h-10 px-5 rounded-xl glass-soft text-sky-600 text-xs font-bold">Perbarui PIN</button>
         </form>
-
         <div class="glass rounded-3xl p-4 sm:p-5 space-y-3">
           <h3 class="font-bold text-sm sm:text-base">Backup &amp; Restore Lokal</h3>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1539,7 +1559,7 @@
     function importBackupJSON(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { state = sanitizeState(JSON.parse(String(r.result))); saveState(); showToast('Backup dipulihkan!', 'success'); renderPage(); } catch (err) { showToast('JSON tidak valid', 'error'); } }; r.readAsText(f); }
     function confirmResetDemo() { openConfirm({ title: 'Reset Data Demo?', message: 'Data akan kembali ke contoh awal.', confirmText: 'Ya, Reset', danger: true, onConfirm: () => { state = createDemoState(); ui.opnameDraft = {}; saveState(); renderPage(); } }); }
 
-    // ==================== MORE (MOBILE) ====================
+    // ==================== MORE ====================
     function renderMorePage(main) {
       const items = isAdminLoggedIn
         ? [
@@ -1548,9 +1568,7 @@
             { id: 'cashflow', label: 'Arus Kas', sub: 'Pemasukan & pengeluaran', icon: 'wallet' },
             { id: 'settings', label: 'Pengaturan', sub: 'Supabase, identitas toko, PIN & backup', icon: 'settings' }
           ]
-        : [
-            { id: 'pendataan', label: 'Pendataan', sub: 'Pratinjau & export Excel (.xlsx)', icon: 'fileSpreadsheet' }
-          ];
+        : [{ id: 'pendataan', label: 'Pendataan', sub: 'Pratinjau & export Excel (.xlsx)', icon: 'fileSpreadsheet' }];
       main.innerHTML = `<div class="space-y-3 animate-fade">
         <h2 class="text-lg font-bold tracking-tight">Menu Lainnya</h2>
         ${items.map(it => `<button type="button" onclick="navigate('${it.id}')" class="w-full glass rounded-2xl p-4 flex items-center justify-between gap-3 text-left"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-2xl bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400 flex items-center justify-center">${icon(it.icon, 'w-5 h-5')}</div><div><div class="font-bold text-sm">${escapeHtml(it.label)}</div><div class="text-xs text-slate-500">${escapeHtml(it.sub)}</div></div></div>${icon('chevronRight', 'w-4 h-4 text-slate-400')}</button>`).join('')}
@@ -1579,4 +1597,3 @@
   </script>
 </body>
 </html>
-
