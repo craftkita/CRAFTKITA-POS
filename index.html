@@ -192,6 +192,8 @@
     const THEME_KEY = 'craftkita_theme';
     const ADMIN_PIN_KEY = 'craftkita_admin_pin';
     const SUPABASE_CONFIG_KEY = 'craftkita_supabase_cfg';
+    const DEFAULT_SUPABASE_URL = 'https://tlavsmdknqkspkjvfnxt.supabase.co';
+    const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsYXZzbWRrbmtxc3BranZmbnh0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDg2MjMsImV4cCI6MjExMTY4NDYyM30.ayj_g3HkrFpnAouzxKrvF8tbM-ALIK420RiOngQgtgU';
     const DEFAULT_ADMIN_PIN = '1234';
     const OLSHOPS = ['Shopee', 'Tokopedia', 'TikTok Shop', 'WhatsApp', 'Instagram', 'Offline'];
     const CATEGORIES = ['Aksesoris', 'Digital', 'Percetakan', 'Handmade', 'Lainnya'];
@@ -216,21 +218,32 @@
     function getSupabaseCfg() {
       try {
         const raw = safeGetStorage(SUPABASE_CONFIG_KEY);
-        if (!raw) return { url: '', key: '', autoSync: false };
+        if (!raw) {
+          return {
+            url: DEFAULT_SUPABASE_URL,
+            key: DEFAULT_SUPABASE_ANON_KEY,
+            autoSync: true
+          };
+        }
         const parsed = JSON.parse(raw);
         return {
-          url: String(parsed.url || '').trim(),
-          key: String(parsed.key || '').trim(),
-          autoSync: !!parsed.autoSync
+          url: String(parsed.url || DEFAULT_SUPABASE_URL).trim(),
+          key: String(parsed.key || DEFAULT_SUPABASE_ANON_KEY).trim(),
+          autoSync: parsed.autoSync !== undefined ? !!parsed.autoSync : true
         };
       } catch (e) {
-        return { url: '', key: '', autoSync: false };
+        return {
+          url: DEFAULT_SUPABASE_URL,
+          key: DEFAULT_SUPABASE_ANON_KEY,
+          autoSync: true
+        };
       }
     }
     function saveSupabaseCfg(cfg) {
       safeSetStorage(SUPABASE_CONFIG_KEY, JSON.stringify(cfg));
     }
     let supabaseClient = null;
+    let supabaseClientSig = '';
     let supabaseStatusState = 'disconnected'; // 'disconnected' | 'checking' | 'connected' | 'error'
 
     function updateSupabaseHeaderStatus(status, customText) {
@@ -269,8 +282,11 @@
     function getSupabaseClient() {
       const cfg = getSupabaseCfg();
       if (!cfg.url || !cfg.key || typeof window.supabase === 'undefined') return null;
+      const sig = cfg.url + '||' + cfg.key;
+      if (supabaseClient && supabaseClientSig === sig) return supabaseClient;
       try {
         supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
+        supabaseClientSig = sig;
         return supabaseClient;
       } catch (e) {
         return null;
@@ -295,6 +311,7 @@
         updateSupabaseHeaderStatus('connected', 'Terhubung ke Supabase');
         return true;
       } catch (err) {
+        console.error('Supabase connection error:', err);
         updateSupabaseHeaderStatus('error', 'Tidak terhubung Supabase');
         return false;
       }
@@ -318,6 +335,7 @@
         if (!silent) showToast('Data berhasil di-upload ke Supabase!', 'success');
         return true;
       } catch (err) {
+        console.error('Supabase push error:', err);
         updateSupabaseHeaderStatus('error', 'Gagal terhubung Supabase');
         if (!silent) showToast('Gagal upload ke Supabase: ' + (err.message || err), 'error');
         return false;
@@ -350,6 +368,7 @@
         renderPage();
         return true;
       } catch (err) {
+        console.error('Supabase pull error:', err);
         updateSupabaseHeaderStatus('error', 'Gagal terhubung Supabase');
         showToast('Gagal tarik dari Supabase: ' + (err.message || err), 'error');
         return false;
@@ -362,6 +381,8 @@
       const key = (document.getElementById('sb-key')?.value || '').trim();
       const autoSync = !!document.getElementById('sb-auto')?.checked;
       saveSupabaseCfg({ url, key, autoSync });
+      supabaseClient = null;
+      supabaseClientSig = '';
       const statusEl = document.getElementById('sb-status');
       if (!url || !key) {
         if (statusEl) statusEl.textContent = 'Belum terhubung (URL/Key kosong)';
@@ -910,7 +931,7 @@
       navigate('dashboard');
     }
 
-    // ==================== DASHBOARD (NO OPNAME QR BUTTON) ====================
+    // ==================== DASHBOARD ====================
     function onChangeDashOlshop(val) {
       ui.dashOlshopFilter = val || 'Semua';
       renderDashboardPage(document.getElementById('main-content'));
@@ -1299,9 +1320,8 @@
       if (ui.page === 'opname') renderOpnamePage(document.getElementById('main-content'));
     }
 
-    // ==================== PENDATAAN (DROPDOWN + MODAL LIHAT & EXPORT) ====================
+    // ==================== PENDATAAN ====================
     function filterOrdersByPeriod(period) {
-      const now = new Date();
       const today = todayISO();
       const curYM = today.slice(0, 7);
       const curY = today.slice(0, 4);
@@ -1406,7 +1426,7 @@
       </div>`;
     }
 
-    // ==================== RIWAYAT NOTA (RINGKAS, ADMIN ONLY) ====================
+    // ==================== RIWAYAT NOTA (ADMIN ONLY) ====================
     function renderOrdersPage(main) {
       const q = ui.orderSearch.trim().toLowerCase();
       const filtered = state.orders.filter(o => !q || o.id.toLowerCase().includes(q) || o.olshop.toLowerCase().includes(q));
