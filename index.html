@@ -671,16 +671,17 @@
     }
     function createDemoMaterials() {
       return [
-        { id: 'M-001', name: 'Plastik Klip 7x10', category: 'Packing', unit: 'pack', stock: 12, minStock: 5, note: 'Rak Packing Atas' },
-        { id: 'M-002', name: 'Polymailer Hitam', category: 'Packing', unit: 'pack', stock: 4, minStock: 5, note: 'Ukuran 20x30cm' },
-        { id: 'M-003', name: 'Bubble Wrap', category: 'Packing', unit: 'roll', stock: 2, minStock: 2, note: 'Lebar 1.25m' },
-        { id: 'M-004', name: 'Lakban Bening', category: 'Packing', unit: 'roll', stock: 6, minStock: 3, note: 'Laci Meja Packing' },
-        { id: 'M-005', name: 'Thank You Card', category: 'Packing', unit: 'pcs', stock: 180, minStock: 50, note: 'Box Kartu' },
-        { id: 'M-006', name: 'Kardus Packing Kecil', category: 'Packing', unit: 'pcs', stock: 15, minStock: 20, note: 'Ukuran 15x10x5cm' },
-        { id: 'M-007', name: 'Akrilik Polos Ganci 4mm', category: 'Bahan Ganci', unit: 'pcs', stock: 45, minStock: 20, note: 'Rak Bahan Custom' },
-        { id: 'M-008', name: 'Ring Ganci Putar', category: 'Bahan Ganci', unit: 'pcs', stock: 18, minStock: 25, note: 'Toples Kecil A' },
-        { id: 'M-009', name: 'Tinta Refill Suntik CMY', category: 'Consumable', unit: 'set', stock: 3, minStock: 1, note: 'Refill Printer Canon PIXMA TS307' },
-        { id: 'M-010', name: 'Tinta Refill Suntik K Black', category: 'Consumable', unit: 'pcs', stock: 3, minStock: 1, note: 'Refill Printer Canon PIXMA TS307' }
+        { id: 'M-001', name: 'Plastik Klip 7x10', category: 'Packing', unit: 'pack', stock: 12, minStock: 5, price: 0, note: 'Rak Packing Atas' },
+        { id: 'M-002', name: 'Polymailer Hitam', category: 'Packing', unit: 'pack', stock: 4, minStock: 5, price: 0, note: 'Ukuran 20x30cm' },
+        { id: 'M-003', name: 'Bubble Wrap', category: 'Packing', unit: 'roll', stock: 2, minStock: 2, price: 0, note: 'Lebar 1.25m' },
+        { id: 'M-004', name: 'Lakban Bening', category: 'Packing', unit: 'roll', stock: 6, minStock: 3, price: 0, note: 'Laci Meja Packing' },
+        { id: 'M-005', name: 'Thank You Card', category: 'Packing', unit: 'pcs', stock: 180, minStock: 50, price: 0, note: 'Box Kartu' },
+        { id: 'M-006', name: 'Kardus Packing Kecil', category: 'Packing', unit: 'pcs', stock: 15, minStock: 20, price: 0, note: 'Ukuran 15x10x5cm' },
+        { id: 'M-007', name: 'Akrilik Polos Ganci 4mm', category: 'Bahan Ganci', unit: 'pcs', stock: 45, minStock: 20, price: 0, note: 'Rak Bahan Custom' },
+        { id: 'M-008', name: 'Ring Ganci Putar', category: 'Bahan Ganci', unit: 'pcs', stock: 18, minStock: 25, price: 0, note: 'Toples Kecil A' },
+        { id: 'M-009', name: 'Tinta Refill Suntik CMY', category: 'Consumable', unit: 'set', stock: 3, minStock: 1, price: 20000, note: 'Refill Printer Canon PIXMA TS307' },
+        { id: 'M-010', name: 'Tinta Refill Suntik K Black', category: 'Consumable', unit: 'pcs', stock: 3, minStock: 1, price: 20000, note: 'Refill Printer Canon PIXMA TS307' },
+        { id: 'M-011', name: 'Kertas HVS 500 Lembar', category: 'Consumable', unit: 'lembar', stock: 500, minStock: 50, price: 49500, packQty: 500, note: '1 pack isi 500 lembar (Rp99/lembar)' }
       ];
     }
     function createDemoState() {
@@ -722,6 +723,8 @@
         unit: String(m.unit || 'pcs'),
         stock: Number.isFinite(Number(m.stock)) ? Math.max(0, Math.round(Number(m.stock))) : 0,
         minStock: Number.isFinite(Number(m.minStock)) ? Math.max(0, Math.round(Number(m.minStock))) : 5,
+        price: Number.isFinite(Number(m.price)) ? Math.max(0, Number(m.price)) : 0,
+        packQty: Number.isFinite(Number(m.packQty)) ? Math.max(1, Math.round(Number(m.packQty))) : 1,
         note: String(m.note || '')
       })) : demo.materials;
       if (!materials.some(m => String(m.name || '').toLowerCase().includes('tinta refill suntik cmy'))) {
@@ -729,6 +732,9 @@
       }
       if (!materials.some(m => String(m.name || '').toLowerCase().includes('tinta refill suntik k black'))) {
         materials.push({ id: 'M-010', name: 'Tinta Refill Suntik K Black', category: 'Consumable', unit: 'pcs', stock: 3, minStock: 1, note: 'Refill Printer Canon PIXMA TS307' });
+      }
+      if (!materials.some(m => String(m.name || '').toLowerCase().includes('kertas hvs'))) {
+        materials.push({ id: 'M-011', name: 'Kertas HVS 500 Lembar', category: 'Consumable', unit: 'lembar', stock: 500, minStock: 50, price: 49500, packQty: 500, note: '1 pack isi 500 lembar (Rp99/lembar)' });
       }
       const savedMatCats = Array.isArray(raw.materialCategories) ? raw.materialCategories.map(c => String(c).trim()).filter(Boolean) : [];
       const materialCategories = Array.from(new Set([...DEFAULT_MATERIAL_CATEGORIES, ...savedMatCats, ...materials.map(m => m.category)]));
@@ -1461,6 +1467,11 @@
     // ==================== OPNAME BAHAN & QR ====================
     function getAllMaterialCategories() { return Array.from(new Set([...(state.materialCategories || []), ...state.materials.map(m => m.category)])).filter(Boolean); }
     function ensureOpnameDraft() { state.materials.forEach(m => { if (ui.opnameDraft[m.id] === undefined) ui.opnameDraft[m.id] = m.stock; }); }
+    function getMaterialUnitCost(m) {
+      const price = Number(m?.price) || 0;
+      const packQty = Math.max(1, Number(m?.packQty) || 1);
+      return price / packQty;
+    }
     function renderOpnamePage(main) {
       ensureOpnameDraft();
       const cats = ['Semua', ...getAllMaterialCategories()];
@@ -1491,8 +1502,8 @@
             const phys = Number(ui.opnameDraft[m.id] ?? m.stock);
             const diff = phys - m.stock;
             return `<div class="glass rounded-2xl p-3.5 space-y-2.5">
-              <div class="flex justify-between items-start gap-2"><div><span class="text-[10px] font-mono font-bold text-slate-400">${escapeHtml(m.id)}</span><span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${getMaterialCategoryBadgeClass(m.category)}">${escapeHtml(m.category || 'Packing')}</span> <h4 class="font-bold text-sm mt-1">${escapeHtml(m.name)}</h4><p class="text-[11px] text-slate-500">Min: ${m.minStock} ${escapeHtml(m.unit)} &bull; ${escapeHtml(m.note || '-')}</p></div>
-              <div class="flex gap-1"><button type="button" onclick="openQRGeneratorModal('${escapeHtml(m.id)}')" class="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-500/15 flex items-center justify-center text-sky-600">${icon('qr', 'w-3.5 h-3.5')}</button><button type="button" onclick="openMaterialModal('${escapeHtml(m.id)}')" class="w-8 h-8 rounded-lg glass-soft flex items-center justify-center text-sky-600">${icon('edit', 'w-3.5 h-3.5')}</button></div></div>
+              <div class="flex justify-between items-start gap-2"><div><span class="text-[10px] font-mono font-bold text-slate-400">${escapeHtml(m.id)}</span><span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${getMaterialCategoryBadgeClass(m.category)}">${escapeHtml(m.category || 'Packing')}</span> <h4 class="font-bold text-sm mt-1">${escapeHtml(m.name)}</h4><p class="text-[11px] text-slate-500">${(Number(m.packQty) || 1) > 1 ? `Paket: <b class="text-slate-700 dark:text-slate-200">${formatRp(m.price || 0)}</b>/${m.packQty} ${escapeHtml(m.unit)} &bull; <b>${formatRp(getMaterialUnitCost(m))}</b>/${escapeHtml(m.unit)}` : `Harga: <b class="text-slate-700 dark:text-slate-200">${formatRp(m.price || 0)}</b>/${escapeHtml(m.unit)}`} &bull; Min: ${m.minStock} ${escapeHtml(m.unit)}</p></div>
+              <div class="flex gap-1"><button type="button" onclick="openRestockMaterialModal('${escapeHtml(m.id)}')" title="Restok & Catat Kas" class="h-8 px-2 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 text-[10px] font-bold">+ Kas</button><button type="button" onclick="openQRGeneratorModal('${escapeHtml(m.id)}')" class="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-500/15 flex items-center justify-center text-sky-600">${icon('qr', 'w-3.5 h-3.5')}</button><button type="button" onclick="openMaterialModal('${escapeHtml(m.id)}')" class="w-8 h-8 rounded-lg glass-soft flex items-center justify-center text-sky-600">${icon('edit', 'w-3.5 h-3.5')}</button></div></div>
               <div class="flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-xs">
                 <span>Sistem: <b>${m.stock} ${escapeHtml(m.unit)}</b></span>
                 <div class="flex items-center gap-1.5"><button type="button" onclick="ui.opnameDraft['${escapeHtml(m.id)}']=Math.max(0,${phys}-1); renderOpnamePage(document.getElementById('main-content'));" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">-</button><span class="w-8 text-center font-extrabold">${phys}</span><button type="button" onclick="ui.opnameDraft['${escapeHtml(m.id)}']=${phys}+1; renderOpnamePage(document.getElementById('main-content'));" class="w-7 h-7 rounded-lg bg-sky-500 text-white font-bold">+</button></div>
@@ -1512,7 +1523,12 @@
           <div><label class="block text-xs font-semibold mb-1">Kategori</label><select id="mf-category" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm">${getAllMaterialCategories().map(c => `<option value="${escapeHtml(c)}" ${m && m.category === c ? 'selected' : (!m && ui.opnameCategory === 'Consumable' && c === 'Consumable' ? 'selected' : '')}>${escapeHtml(c)}</option>`).join('')}</select></div>
           <div><label class="block text-xs font-semibold mb-1">Satuan</label><select id="mf-unit" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm">${MATERIAL_UNITS.map(u => `<option value="${u}" ${m && m.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div>
           <div class="grid grid-cols-2 gap-2.5"><div><label class="block text-xs font-semibold mb-1">Stok</label><input id="mf-stock" type="number" min="0" required value="${m ? m.stock : 0}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div><div><label class="block text-xs font-semibold mb-1">Min Stok</label><input id="mf-min" type="number" min="0" required value="${m ? m.minStock : 5}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div></div>
-          <div><label class="block text-xs font-semibold mb-1">Lokasi / Catatan</label><input id="mf-note" value="${escapeHtml(m ? m.note : '')}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div><label class="block text-xs font-semibold mb-1">Harga Beli Paket (Rp)</label><input id="mf-price" type="number" min="0" value="${m ? (m.price || 0) : 0}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm font-bold" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Isi per Paket (pcs/lbr)</label><input id="mf-pack-qty" type="number" min="1" value="${m ? (m.packQty || 1) : 1}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm font-bold" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Lokasi / Catatan</label><input id="mf-note" value="${escapeHtml(m ? m.note : '')}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer"><input id="mf-record-cash" type="checkbox" ${!m ? 'checked' : ''} class="w-4 h-4 accent-rose-500" /><span>Catat total pembelian (Stok &times; Harga) ke Pengeluaran Arus Kas</span></label>
           <div class="grid grid-cols-2 gap-2.5 pt-2"><button type="button" onclick="closeModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs">Batal</button><button type="submit" class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs">Simpan</button></div>
         </form></div>`);
     }
@@ -1527,16 +1543,87 @@
         minStock: Math.max(0, Math.round(Number(document.getElementById('mf-min').value) || 0)),
         note: document.getElementById('mf-note').value.trim()
       };
-      if (existing) { Object.assign(existing, d); ui.opnameDraft[id] = d.stock; showToast('Bahan diperbarui', 'success'); }
-      else { const nid = uid('M'); state.materials.push(Object.assign({ id: nid }, d)); ui.opnameDraft[nid] = d.stock; showToast('Bahan ditambahkan', 'success'); }
+      const price = Math.max(0, Number(document.getElementById('mf-price')?.value) || 0);
+      const packQty = Math.max(1, Math.round(Number(document.getElementById('mf-pack-qty')?.value) || 1));
+      const recordCash = !!document.getElementById('mf-record-cash')?.checked;
+      d.price = price;
+      d.packQty = packQty;
+      const unitCost = price / packQty;
+      if (existing) {
+        const diffStock = d.stock - existing.stock;
+        Object.assign(existing, d);
+        ui.opnameDraft[id] = d.stock;
+        if (recordCash && diffStock > 0 && unitCost > 0) {
+          const totalOut = Math.round(diffStock * unitCost);
+          state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Bahan & Consumable', amount: totalOut, note: `Restok ${d.name} (${diffStock} ${d.unit} x ${formatRp(unitCost)})`, orderId: null });
+          showToast(`Bahan diperbarui & pengeluaran ${formatRp(totalOut)} tercatat`, 'success');
+        } else {
+          showToast('Bahan diperbarui', 'success');
+        }
+      } else {
+        const nid = uid('M');
+        state.materials.push(Object.assign({ id: nid }, d));
+        ui.opnameDraft[nid] = d.stock;
+        if (recordCash && d.stock > 0 && unitCost > 0) {
+          const totalOut = Math.round(d.stock * unitCost);
+          state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Bahan & Consumable', amount: totalOut, note: `Beli ${d.name} (${d.stock} ${d.unit} x ${formatRp(unitCost)})`, orderId: null });
+          showToast(`Bahan ditambahkan & pengeluaran ${formatRp(totalOut)} tercatat`, 'success');
+        } else {
+          showToast('Bahan ditambahkan', 'success');
+        }
+      }
       saveState(); closeModal(); renderOpnamePage(document.getElementById('main-content'));
     }
+
+    function openRestockMaterialModal(id) {
+      const m = state.materials.find(x => x.id === id);
+      if (!m) return;
+      openModal(`<div class="space-y-4"><div class="flex items-center justify-between"><h3 class="font-extrabold text-base">Restok &amp; Catat Pengeluaran</h3><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
+        <form onsubmit="saveRestockMaterialForm(event, '${escapeHtml(m.id)}')" class="space-y-3">
+          <div class="text-xs font-bold text-slate-600 dark:text-slate-300">${escapeHtml(m.name)} (Stok saat ini: ${m.stock} ${escapeHtml(m.unit)})</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="block text-xs font-semibold mb-1">Jumlah Tambah (${escapeHtml(m.unit)})</label><input id="rf-qty" type="number" min="1" required value="1" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm font-bold" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Harga Satuan (Rp)</label><input id="rf-price" type="number" min="0" required value="${m.price || 0}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm font-bold" /></div>
+          </div>
+          <button type="submit" class="w-full h-11 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-xs">Tambah Stok &amp; Catat Pengeluaran</button>
+        </form></div>`);
+    }
+    function saveRestockMaterialForm(e, id) {
+      e.preventDefault();
+      const m = state.materials.find(x => x.id === id);
+      if (!m) return;
+      const qty = Math.max(1, Math.round(Number(document.getElementById('rf-qty').value) || 1));
+      const price = Math.max(0, Number(document.getElementById('rf-price').value) || 0);
+      m.stock += qty;
+      m.price = price;
+      ui.opnameDraft[id] = m.stock;
+      const unitCost = getMaterialUnitCost(m);
+      const totalOut = Math.round(qty * unitCost);
+      if (totalOut > 0) {
+        state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Bahan & Consumable', amount: totalOut, note: `Restok ${m.name} (${qty} ${m.unit} x ${formatRp(unitCost)})`, orderId: null });
+      }
+      saveState();
+      closeModal();
+      showToast(`Stok +${qty} ${m.unit}${totalOut > 0 ? ` • Pengeluaran ${formatRp(totalOut)} tercatat` : ''}`, 'success');
+      renderOpnamePage(document.getElementById('main-content'));
+    }
+
     function applyOpnameAdjustment() {
       ensureOpnameDraft();
       const changed = state.materials.filter(m => Number(ui.opnameDraft[m.id] ?? m.stock) !== m.stock);
       if (!changed.length) { showToast('Semua stok sudah pas.', 'info'); return; }
       const items = state.materials.map(m => ({ materialId: m.id, name: m.name, category: m.category, unit: m.unit, systemStock: m.stock, physicalStock: Number(ui.opnameDraft[m.id] ?? m.stock), diff: Number(ui.opnameDraft[m.id] ?? m.stock) - m.stock }));
-      changed.forEach(m => { m.stock = Number(ui.opnameDraft[m.id]); });
+      changed.forEach(m => {
+        const prev = m.stock;
+        const next = Number(ui.opnameDraft[m.id]);
+        const diff = next - prev;
+        m.stock = next;
+        const unitCost = getMaterialUnitCost(m);
+        if (diff > 0 && unitCost > 0) {
+          const totalOut = Math.round(diff * unitCost);
+          state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Opname / Restok Bahan', amount: totalOut, note: `Opname +${diff} ${m.unit} ${m.name} (x ${formatRp(unitCost)})`, orderId: null });
+        }
+      });
       state.opnameHistory.unshift({ id: uid('OPN'), date: todayISO(), createdAt: Date.now(), changedCount: changed.length, note: ui.opnameSessionNote.trim(), items });
       ui.opnameSessionNote = ''; ui.opnameDraft = {}; saveState(); showToast('Penyesuaian stok disimpan!', 'success'); renderOpnamePage(document.getElementById('main-content'));
     }
@@ -1569,6 +1656,10 @@
       const mat = state.materials.find(m => m.id === rawId);
       if (!mat) { showToast(`QR tidak dikenali: ${rawId}`, 'warning'); return; }
       const old = mat.stock; mat.stock = Math.max(0, mat.stock - 1); ui.opnameDraft[mat.id] = mat.stock;
+      const unitCost = getMaterialUnitCost(mat);
+      if (unitCost > 0) {
+        state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Pemakaian Bahan (QR)', amount: Math.round(unitCost), note: `Scan QR -1 ${mat.name} (${mat.unit})`, orderId: null });
+      }
       state.opnameHistory.unshift({ id: uid('QR'), date: todayISO(), createdAt: Date.now(), changedCount: 1, note: 'Scan QR (-1)', items: [{ materialId: mat.id, name: mat.name, category: mat.category, unit: mat.unit, systemStock: old, physicalStock: mat.stock, diff: mat.stock - old }] });
       saveState(); showToast(`${mat.name}: ${old} → ${mat.stock} ${mat.unit}`, 'success');
       if (ui.page === 'opname') renderOpnamePage(document.getElementById('main-content'));
@@ -2069,6 +2160,15 @@
             <button type="button" onclick="confirmResetDemo()" class="h-11 rounded-2xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 text-xs font-bold">Reset Data Demo</button>
           </div>
         </div>
+        <div class="glass rounded-3xl p-4 sm:p-5 space-y-3 border border-amber-200/70 dark:border-amber-500/30">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm sm:text-base text-amber-600 dark:text-amber-400">Reset Jumlah / Stok (Produk &amp; Bahan)</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Mengembalikan semua jumlah/stok produk dan bahan packing menjadi <b>0</b> tanpa menghapus nama produk, harga, HPP, maupun daftar bahan.</p>
+            </div>
+            <button type="button" onclick="confirmResetAllStock()" class="h-10 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shrink-0 active:scale-95 transition">Reset Jumlah</button>
+          </div>
+        </div>
         <div class="glass rounded-3xl p-4 sm:p-5 space-y-3 border border-rose-200/70 dark:border-rose-500/30">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -2089,6 +2189,22 @@
     function exportBackupJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = `craftkita-backup-${todayISO()}.json`; a.click(); }
     function importBackupJSON(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { state = sanitizeState(JSON.parse(String(r.result))); saveState(); showToast('Backup dipulihkan!', 'success'); renderPage(); } catch (err) { showToast('JSON tidak valid', 'error'); } }; r.readAsText(f); }
     function confirmResetDemo() { openConfirm({ title: 'Reset Data Demo?', message: 'Data akan kembali ke contoh awal.', confirmText: 'Ya, Reset', danger: true, onConfirm: () => { state = createDemoState(); ui.opnameDraft = {}; saveState(); renderPage(); } }); }
+    function confirmResetAllStock() {
+      openConfirm({
+        title: 'Reset Semua Jumlah / Stok ke 0?',
+        message: 'Jumlah stok seluruh Produk dan Bahan Packing akan direset menjadi 0. Nama produk, harga, HPP, dan daftar bahan TIDAK akan dihapus.',
+        confirmText: 'Ya, Reset ke 0',
+        danger: true,
+        onConfirm: () => {
+          state.products.forEach(p => { p.stock = 0; });
+          state.materials.forEach(m => { m.stock = 0; });
+          ui.opnameDraft = {};
+          saveState();
+          showToast('Semua jumlah stok produk & bahan direset ke 0!', 'success');
+          renderPage();
+        }
+      });
+    }
     function openResetDatabaseModal() {
       openModal(`
         <div class="space-y-4">
