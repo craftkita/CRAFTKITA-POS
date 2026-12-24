@@ -141,6 +141,88 @@
         padding: 20px;
       }
     }
+    /* Layout Program A4 (210 x 297 mm) */
+    .stage-wrap {
+      width: 100%;
+      max-width: 460px;
+      margin: 0 auto;
+      aspect-ratio: 210 / 297;
+      background: #ffffff;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      border-radius: 12px;
+      box-shadow: 0 12px 30px -10px rgba(14, 165, 233, 0.25);
+      overflow: hidden;
+      position: relative;
+    }
+    .sheet {
+      width: 210mm;
+      height: 297mm;
+      position: relative;
+      background: #ffffff;
+      transform-origin: top left;
+      will-change: transform;
+    }
+    .lp-slot {
+      position: absolute;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      cursor: grab;
+    }
+    .lp-slot:active { cursor: grabbing; }
+    .lp-slot.active-slot {
+      outline: 1.1mm solid #0ea5e9;
+      outline-offset: -0.55mm;
+      z-index: 10;
+    }
+    .lp-cut-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      box-sizing: border-box;
+    }
+    .lp-polaroid-inner {
+      width: 60mm;
+      height: 90mm;
+      padding: 3.5mm 3.5mm 11mm 3.5mm;
+      display: flex;
+      flex-direction: column;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      overflow: hidden;
+    }
+    .lp-polaroid-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .lp-photo-box {
+      position: relative;
+      overflow: hidden;
+      background: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+    .lp-photo-box img {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      max-width: none;
+      max-height: none;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      will-change: transform;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-sky-200 selection:text-sky-900">
@@ -510,7 +592,8 @@
         lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
         logOut: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
         shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-        cloud: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>'
+        cloud: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',
+        layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/>'
       };
       return `<svg ${attrs}>${paths[name] || paths.sparkles}</svg>`;
     }
@@ -707,6 +790,7 @@
     const ui = {
       page: 'dashboard',
       dashOlshopFilter: 'Semua',
+      hideBalance: false,
       posSearch: '',
       showAllProducts: false,
       productSearch: '',
@@ -801,6 +885,7 @@
       { id: 'pos', label: 'Point Of Sales V3.1', icon: 'pos' },
       { id: 'products', label: 'Produk & HPP', icon: 'box', admin: true },
       { id: 'opname', label: 'Opname Bahan', icon: 'clipboard' },
+      { id: 'layout', label: 'Layout Program', icon: 'layout' },
       { id: 'pendataan', label: 'Pendataan', icon: 'fileSpreadsheet' },
       { id: 'orders', label: 'Riwayat Nota', icon: 'receipt', admin: true },
       { id: 'cashflow', label: 'Arus Kas', icon: 'wallet', admin: true },
@@ -877,6 +962,7 @@
         else if (ui.page === 'pos') renderPOSPage(main);
         else if (ui.page === 'products') renderProductsPage(main);
         else if (ui.page === 'opname') renderOpnamePage(main);
+        else if (ui.page === 'layout') renderLayoutPage(main);
         else if (ui.page === 'pendataan') renderPendataanPage(main);
         else if (ui.page === 'orders') renderOrdersPage(main);
         else if (ui.page === 'cashflow') renderCashflowPage(main);
@@ -967,10 +1053,25 @@
       renderDashboardPage(document.getElementById('main-content'));
     }
 
+    function toggleDashBalance() {
+      ui.hideBalance = !ui.hideBalance;
+      renderDashboardPage(document.getElementById('main-content'));
+    }
+
     function renderDashboardPage(main) {
       const today = todayISO();
       const todayOrders = state.orders.filter(o => o.date === today);
-      const todayOmzet = todayOrders.reduce((a, o) => a + (o.grandTotal || 0), 0);
+      const todayHpp = todayOrders.reduce((a, o) => a + (o.grandTotal || 0), 0);
+      const todayRows = buildOrderExportRows(todayOrders);
+      const todayBersih = todayRows.reduce((a, r) => a + (Number(r['Harga Bersih']) || 0), 0);
+      const todayLaba = todayRows.reduce((a, r) => a + (Number(r.Laba) || 0), 0);
+      const hide = !!ui.hideBalance;
+      const maskRp = (val) => hide ? 'Rp••••••' : formatRp(val);
+      const labaBadgeText = hide ? '••••' : (todayLaba >= 0 ? `+${formatRp(todayLaba)}` : formatRp(todayLaba));
+      const labaBadgeCls = todayLaba < 0
+        ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300'
+        : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300';
+
       const lowProducts = state.products.filter(p => p.stock <= 5);
       const lowMaterials = state.materials.filter(m => m.stock <= m.minStock);
       const lowTotal = lowProducts.length + lowMaterials.length;
@@ -993,11 +1094,46 @@
             <h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Dashboard</h2>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Ringkasan performa ${escapeHtml(state.settings.storeName)} hari ini (${formatDateShort(today)})</p>
           </div>
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="glass rounded-2xl p-4"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Hari Ini (HPP)</div><div class="font-extrabold text-base sm:text-xl text-sky-600 dark:text-sky-400 mt-1 whitespace-nowrap">${formatRp(todayOmzet)}</div><div class="text-[10px] text-slate-400 mt-0.5">${todayOrders.length} nota hari ini</div></div>
-            <div class="glass rounded-2xl p-4"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Nota</div><div class="font-extrabold text-base sm:text-xl mt-1">${state.orders.length}</div><div class="text-[10px] text-slate-400 mt-0.5">Semua riwayat</div></div>
-            <div class="glass rounded-2xl p-4"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Produk</div><div class="font-extrabold text-base sm:text-xl mt-1">${state.products.length}</div><div class="text-[10px] text-slate-400 mt-0.5">${state.materials.length} bahan/packing</div></div>
-            <div class="glass rounded-2xl p-4"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Stok Menipis</div><div class="font-extrabold text-base sm:text-xl mt-1 ${lowTotal ? 'text-rose-500' : 'text-emerald-600'}">${lowTotal}</div><div class="text-[10px] text-slate-400 mt-0.5">${lowProducts.length} produk &bull; ${lowMaterials.length} bahan</div></div>
+          <!-- M-Banking Style Balance Card -->
+          <div class="glass rounded-3xl p-4 sm:p-5 space-y-4 relative overflow-hidden">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-slate-600 dark:text-slate-300 shrink-0">${icon('wallet', 'w-4 h-4')}</span>
+                <span class="text-[11px] font-bold tracking-wider uppercase text-slate-600 dark:text-slate-300 truncate">Saldo &amp; Performa Hari Ini</span>
+                <button type="button" onclick="toggleDashBalance()" aria-label="Sembunyikan atau tampilkan nominal" class="w-7 h-7 rounded-full glass-soft flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-sky-600 active:scale-95 transition shrink-0">
+                  ${icon(hide ? 'eyeOff' : 'eye', 'w-3.5 h-3.5')}
+                </button>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold glass-soft text-slate-600 dark:text-slate-300 shrink-0">Hari Ini</span>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Bersih</div>
+              <div class="flex items-center gap-2.5 mt-0.5">
+                <div class="font-extrabold text-3xl sm:text-4xl tracking-tight text-slate-900 dark:text-white whitespace-nowrap">${maskRp(todayBersih)}</div>
+                <button type="button" onclick="toggleDashBalance()" class="text-slate-400 hover:text-sky-500 transition" aria-label="Toggle saldo">${icon(hide ? 'eyeOff' : 'eye', 'w-5 h-5')}</button>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Total Bersih / Pendapatan</div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="glass-soft rounded-2xl p-3 sm:p-3.5">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total HPP</div>
+                <div class="font-extrabold text-sm sm:text-lg text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">${maskRp(todayHpp)}</div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">${todayOrders.length} nota hari ini</div>
+              </div>
+              <div class="glass-soft rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Laba Bersih</div>
+                <div class="flex items-center justify-between gap-1.5 mt-0.5 flex-wrap">
+                  <div class="font-extrabold text-sm sm:text-lg text-slate-900 dark:text-white whitespace-nowrap">${maskRp(todayLaba)}</div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${labaBadgeCls}">${labaBadgeText}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Secondary Stats -->
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <div class="glass rounded-2xl p-3.5 sm:p-4"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Nota</div><div class="font-extrabold text-base sm:text-xl mt-1">${state.orders.length}</div><div class="text-[10px] text-slate-400 mt-0.5">Semua riwayat</div></div>
+            <div class="glass rounded-2xl p-3.5 sm:p-4"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Produk</div><div class="font-extrabold text-base sm:text-xl mt-1">${state.products.length}</div><div class="text-[10px] text-slate-400 mt-0.5">${state.materials.length} bahan/packing</div></div>
+            <div class="glass rounded-2xl p-3.5 sm:p-4"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Stok Menipis</div><div class="font-extrabold text-base sm:text-xl mt-1 ${lowTotal ? 'text-rose-500' : 'text-emerald-600'}">${lowTotal}</div><div class="text-[10px] text-slate-400 mt-0.5">${lowProducts.length} produk &bull; ${lowMaterials.length} bahan</div></div>
           </div>
           <div class="glass rounded-3xl p-4 sm:p-5">
             <h3 class="font-bold text-sm sm:text-base mb-3">Transaksi 7 Hari Terakhir</h3>
@@ -1971,16 +2107,553 @@
       renderPage();
     }
 
+    // ==================== LAYOUT PROGRAM (A4 300 DPI) ====================
+    const LP_A4_W_MM = 210;
+    const LP_A4_H_MM = 297;
+    const LP_A4_PX_W = 2480;
+    const LP_A4_PX_H = 3508;
+    const LP_PX_PER_MM_300 = LP_A4_PX_W / LP_A4_W_MM;
+
+    const lpState = {
+      activeProduct: 'polaroid',
+      frameBg: '#ffffff',
+      slots: [],
+      activeIdx: 0,
+      uploadedImages: [],
+      customFrameBg: null,
+      sheetScale: 1
+    };
+    let lpResizeObserver = null;
+
+    function lpIsDarkColor(hex) {
+      const c = (hex || '#ffffff').replace('#', '');
+      if (c.length !== 6) return false;
+      const r = parseInt(c.substring(0, 2), 16);
+      const g = parseInt(c.substring(2, 4), 16);
+      const b = parseInt(c.substring(4, 6), 16);
+      return (r * 299 + g * 587 + b * 114) / 1000 < 150;
+    }
+    function lpGetCutLineColor(isPolaroid, bgHex) {
+      if (isPolaroid && lpIsDarkColor(bgHex)) return '#ffffff';
+      return '#1e293b';
+    }
+    function lpGetInnerFrameColor(bgHex) {
+      return lpIsDarkColor(bgHex) ? 'rgba(255, 255, 255, 0.45)' : 'rgba(15, 23, 42, 0.25)';
+    }
+    function lpImgTransform(s) {
+      return `translate(calc(-50% + ${s.ox}mm), calc(-50% + ${s.oy}mm)) scale(${s.zoom})`;
+    }
+    function lpBuildSlots() {
+      const prevMap = new Map(lpState.slots.map(s => [s.key, { ox: s.ox, oy: s.oy, zoom: s.zoom, imgIdx: s.imgIdx }]));
+      const list = [];
+      if (lpState.activeProduct === 'polaroid') {
+        const startX = 15, topY = 20, botY = 200;
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 3; c++) {
+            const key = `p-${r}-${c}`;
+            const saved = prevMap.get(key) || { ox: 0, oy: 0, zoom: 1, imgIdx: null };
+            list.push({ key, kind: 'polaroid', rot: false, x: startX + c * 60, y: topY + r * 90, w: 60, h: 90, label: `Portrait ${r * 3 + c + 1}`, ...saved });
+          }
+        }
+        for (let c = 0; c < 2; c++) {
+          const key = `l-${c}`;
+          const saved = prevMap.get(key) || { ox: 0, oy: 0, zoom: 1, imgIdx: null };
+          list.push({ key, kind: 'polaroid', rot: true, x: startX + c * 90, y: botY, w: 90, h: 60, label: `Rotate 90° (${c + 1})`, ...saved });
+        }
+      } else if (lpState.activeProduct === 'ganci_rect') {
+        const startX = 25, startY = 44.5;
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 5; c++) {
+            const key = `gr-${r}-${c}`;
+            const saved = prevMap.get(key) || { ox: 0, oy: 0, zoom: 1, imgIdx: null };
+            list.push({ key, kind: 'ganci', rot: false, x: startX + c * 32, y: startY + r * 52, w: 32, h: 52, label: '3,2×5,2 cm', ...saved });
+          }
+        }
+      } else {
+        const startX = 22.5, startY = 33;
+        for (let r = 0; r < 7; r++) {
+          for (let c = 0; c < 5; c++) {
+            const key = `gs-${r}-${c}`;
+            const saved = prevMap.get(key) || { ox: 0, oy: 0, zoom: 1, imgIdx: null };
+            list.push({ key, kind: 'ganci', rot: false, x: startX + c * 33, y: startY + r * 33, w: 33, h: 33, label: '3,3×3,3 cm', ...saved });
+          }
+        }
+      }
+      if (lpState.uploadedImages.length > 0) {
+        list.forEach((s, i) => {
+          if (s.imgIdx === null || s.imgIdx >= lpState.uploadedImages.length) {
+            s.imgIdx = i % lpState.uploadedImages.length;
+          }
+        });
+      }
+      lpState.slots = list;
+      lpState.activeIdx = Math.min(lpState.activeIdx, Math.max(0, list.length - 1));
+    }
+    function lpSyncSlotControls() {
+      const s = lpState.slots[lpState.activeIdx];
+      const badge = document.getElementById('lp-active-slot-badge');
+      const slider = document.getElementById('lp-zoom-slider');
+      const valEl = document.getElementById('lp-zoom-val');
+      if (badge) badge.textContent = `Slot ${lpState.activeIdx + 1}`;
+      const z = s ? s.zoom : 1;
+      if (slider) slider.value = z;
+      if (valEl) valEl.textContent = `${z.toFixed(2)}×`;
+    }
+    function lpFitSheet() {
+      const wrap = document.getElementById('lp-stage-wrap');
+      const sheet = document.getElementById('lp-sheet');
+      if (!wrap || !sheet) return;
+      const rect = wrap.getBoundingClientRect();
+      if (!rect.width) return;
+      const basePxW = LP_A4_W_MM * (96 / 25.4);
+      lpState.sheetScale = rect.width / basePxW;
+      sheet.style.transform = `scale(${lpState.sheetScale})`;
+    }
+    function lpRenderSheet() {
+      const sheet = document.getElementById('lp-sheet');
+      const badge = document.getElementById('lp-count-badge');
+      if (badge) badge.textContent = `${lpState.slots.length} pcs`;
+      if (!sheet) return;
+      const bg = lpState.frameBg;
+      const cutColor = lpGetCutLineColor(lpState.activeProduct === 'polaroid', bg);
+      const innerFrameColor = lpGetInnerFrameColor(bg);
+      sheet.innerHTML = '';
+
+      lpState.slots.forEach((s, idx) => {
+        const slotEl = document.createElement('div');
+        slotEl.className = `lp-slot ${idx === lpState.activeIdx ? 'active-slot' : ''}`;
+        slotEl.style.left = `${s.x}mm`;
+        slotEl.style.top = `${s.y}mm`;
+        slotEl.style.width = `${s.w}mm`;
+        slotEl.style.height = `${s.h}mm`;
+        slotEl.style.backgroundColor = s.kind === 'polaroid' ? bg : '#f8fafc';
+
+        const imgData = s.imgIdx !== null ? lpState.uploadedImages[s.imgIdx] : null;
+        let imgDomEl = null;
+
+        if (s.kind === 'polaroid') {
+          const inner = document.createElement('div');
+          inner.className = 'lp-polaroid-inner';
+          inner.style.backgroundColor = bg;
+          inner.style.transform = s.rot ? 'translate(-50%, -50%) rotate(90deg)' : 'translate(-50%, -50%)';
+          if (lpState.customFrameBg) {
+            const bgImg = document.createElement('img');
+            bgImg.className = 'lp-polaroid-bg-img';
+            bgImg.src = lpState.customFrameBg.src;
+            bgImg.alt = 'Frame background';
+            inner.appendChild(bgImg);
+          }
+          const box = document.createElement('div');
+          box.className = 'lp-photo-box';
+          box.style.width = '53mm';
+          box.style.height = '75.5mm';
+          box.style.border = `0.3mm solid ${innerFrameColor}`;
+          box.style.boxSizing = 'border-box';
+          if (imgData) {
+            imgDomEl = document.createElement('img');
+            imgDomEl.src = imgData.src;
+            imgDomEl.alt = s.label;
+            const imgRatio = imgData.naturalW / imgData.naturalH;
+            if (imgRatio > (53 / 75.5)) { imgDomEl.style.height = '100%'; imgDomEl.style.width = 'auto'; }
+            else { imgDomEl.style.width = '100%'; imgDomEl.style.height = 'auto'; }
+            imgDomEl.style.transform = lpImgTransform(s);
+            box.appendChild(imgDomEl);
+          } else {
+            box.innerHTML = `<span style="font-size:2.8mm;font-weight:700;color:#64748b;text-align:center;">${s.label}</span>`;
+          }
+          inner.appendChild(box);
+          slotEl.appendChild(inner);
+        } else {
+          const box = document.createElement('div');
+          box.className = 'lp-photo-box';
+          box.style.width = '100%';
+          box.style.height = '100%';
+          box.style.backgroundColor = '#f8fafc';
+          if (imgData) {
+            imgDomEl = document.createElement('img');
+            imgDomEl.src = imgData.src;
+            imgDomEl.alt = s.label;
+            const imgRatio = imgData.naturalW / imgData.naturalH;
+            if (imgRatio > (s.w / s.h)) { imgDomEl.style.height = '100%'; imgDomEl.style.width = 'auto'; }
+            else { imgDomEl.style.width = '100%'; imgDomEl.style.height = 'auto'; }
+            imgDomEl.style.transform = lpImgTransform(s);
+            box.appendChild(imgDomEl);
+          } else {
+            box.innerHTML = `<span style="font-size:2.4mm;font-weight:700;color:#64748b;text-align:center;line-height:1.25;">#${idx + 1}<br>${s.label}</span>`;
+          }
+          slotEl.appendChild(box);
+        }
+
+        const cutOverlay = document.createElement('div');
+        cutOverlay.className = 'lp-cut-overlay';
+        cutOverlay.style.border = `0.35mm dashed ${cutColor}`;
+        slotEl.appendChild(cutOverlay);
+
+        let dragging = false, startX = 0, startY = 0, startOx = 0, startOy = 0;
+        slotEl.addEventListener('pointerdown', (e) => {
+          lpState.activeIdx = idx;
+          lpSyncSlotControls();
+          sheet.querySelectorAll('.lp-slot').forEach(el => el.classList.remove('active-slot'));
+          slotEl.classList.add('active-slot');
+          if (!imgDomEl) return;
+          dragging = true;
+          startX = e.clientX; startY = e.clientY;
+          startOx = s.ox; startOy = s.oy;
+          slotEl.setPointerCapture(e.pointerId);
+        });
+        slotEl.addEventListener('pointermove', (e) => {
+          if (!dragging || !imgDomEl) return;
+          const pxPerMmScreen = (96 / 25.4) * lpState.sheetScale;
+          const dxScreen = e.clientX - startX;
+          const dyScreen = e.clientY - startY;
+          s.ox = startOx + (s.rot ? dyScreen : dxScreen) / pxPerMmScreen;
+          s.oy = startOy + (s.rot ? -dxScreen : dyScreen) / pxPerMmScreen;
+          imgDomEl.style.transform = lpImgTransform(s);
+        });
+        const endDrag = (e) => {
+          if (!dragging) return;
+          dragging = false;
+          try { slotEl.releasePointerCapture(e.pointerId); } catch (err) {}
+        };
+        slotEl.addEventListener('pointerup', endDrag);
+        slotEl.addEventListener('pointercancel', endDrag);
+        sheet.appendChild(slotEl);
+      });
+      lpFitSheet();
+    }
+    function lpSelectProduct(prod) {
+      lpState.activeProduct = prod;
+      lpBuildSlots();
+      renderLayoutPage(document.getElementById('main-content'));
+    }
+    function lpSetFrameBg(hex) {
+      lpState.frameBg = hex;
+      const inp = document.getElementById('lp-frame-bg');
+      const txt = document.getElementById('lp-frame-bg-hex');
+      if (inp) inp.value = hex;
+      if (txt) txt.textContent = hex.toUpperCase();
+      lpRenderSheet();
+    }
+    function lpOnFrameBgUpload(e) {
+      const file = (e.target.files || [])[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const imgEl = new Image();
+        imgEl.onload = () => {
+          lpState.customFrameBg = { src: reader.result, imgEl, naturalW: imgEl.naturalWidth, naturalH: imgEl.naturalHeight };
+          const st = document.getElementById('lp-frame-bg-status');
+          if (st) st.textContent = 'Mode: Custom Gambar';
+          lpRenderSheet();
+          showToast('Background frame custom diterapkan', 'success');
+        };
+        imgEl.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    function lpClearFrameBg() {
+      lpState.customFrameBg = null;
+      const inp = document.getElementById('lp-frame-bg-file');
+      const st = document.getElementById('lp-frame-bg-status');
+      if (inp) inp.value = '';
+      if (st) st.textContent = 'Mode: Warna Solid';
+      lpRenderSheet();
+      showToast('Kembali ke warna solid', 'info');
+    }
+    async function lpOnPhotosUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const loaded = await Promise.all(files.map(file => new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const imgEl = new Image();
+          imgEl.onload = () => resolve({ src: reader.result, imgEl, naturalW: imgEl.naturalWidth, naturalH: imgEl.naturalHeight });
+          imgEl.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      })));
+      lpState.uploadedImages = lpState.uploadedImages.concat(loaded);
+      lpState.slots.forEach((s, i) => { s.imgIdx = i % lpState.uploadedImages.length; });
+      lpRenderSheet();
+      showToast(`${loaded.length} foto dimuat ke lembar A4`, 'success');
+    }
+    function lpClearPhotos() {
+      lpState.uploadedImages = [];
+      lpState.slots.forEach(s => { s.imgIdx = null; s.ox = 0; s.oy = 0; s.zoom = 1; });
+      const inp = document.getElementById('lp-file-input');
+      if (inp) inp.value = '';
+      lpSyncSlotControls();
+      lpRenderSheet();
+      showToast('Semua foto dihapus', 'info');
+    }
+    function lpOnZoomInput(val) {
+      const s = lpState.slots[lpState.activeIdx];
+      if (!s) return;
+      s.zoom = Number(val) || 1;
+      const txt = document.getElementById('lp-zoom-val');
+      if (txt) txt.textContent = `${s.zoom.toFixed(2)}×`;
+      const activeImg = document.querySelector('#lp-sheet .lp-slot.active-slot .lp-photo-box img');
+      if (activeImg) activeImg.style.transform = lpImgTransform(s);
+    }
+    function lpResetActiveSlot() {
+      const s = lpState.slots[lpState.activeIdx];
+      if (!s) return;
+      s.ox = 0; s.oy = 0; s.zoom = 1;
+      lpSyncSlotControls();
+      lpRenderSheet();
+      showToast(`Posisi & zoom Slot ${lpState.activeIdx + 1} direset`, 'info');
+    }
+    function lpDrawCoverImage(ctx, imgEl, bx, by, bw, bh, oxMm, oyMm, zoom) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(bx, by, bw, bh);
+      ctx.clip();
+      const imgRatio = imgEl.naturalWidth / imgEl.naturalHeight;
+      const boxRatio = bw / bh;
+      let baseW = bw, baseH = bh;
+      if (imgRatio > boxRatio) { baseH = bh; baseW = bh * imgRatio; }
+      else { baseW = bw; baseH = bw / imgRatio; }
+      const drawW = baseW * zoom, drawH = baseH * zoom;
+      const drawX = bx + (bw - drawW) / 2 + oxMm * LP_PX_PER_MM_300;
+      const drawY = by + (bh - drawH) / 2 + oyMm * LP_PX_PER_MM_300;
+      ctx.drawImage(imgEl, drawX, drawY, drawW, drawH);
+      ctx.restore();
+    }
+    async function lpRenderPngBlob() {
+      const canvas = document.createElement('canvas');
+      canvas.width = LP_A4_PX_W;
+      canvas.height = LP_A4_PX_H;
+      const ctx = canvas.getContext('2d');
+      const mm = v => v * LP_PX_PER_MM_300;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const bg = lpState.frameBg;
+      const cutColor = lpGetCutLineColor(lpState.activeProduct === 'polaroid', bg);
+      const innerFrameColor = lpGetInnerFrameColor(bg);
+
+      lpState.slots.forEach((s, idx) => {
+        const imgData = s.imgIdx !== null ? lpState.uploadedImages[s.imgIdx] : null;
+        const cx = mm(s.x + s.w / 2), cy = mm(s.y + s.h / 2);
+        ctx.save();
+        if (s.kind === 'polaroid') {
+          ctx.translate(cx, cy);
+          if (s.rot) ctx.rotate(Math.PI / 2);
+          const fw = mm(60), fh = mm(90), fx = -fw / 2, fy = -fh / 2;
+          ctx.fillStyle = bg; ctx.fillRect(fx, fy, fw, fh);
+          if (lpState.customFrameBg) lpDrawCoverImage(ctx, lpState.customFrameBg.imgEl, fx, fy, fw, fh, 0, 0, 1);
+          const px = fx + mm(3.5), py = fy + mm(3.5), pw = mm(53), ph = mm(75.5);
+          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(px, py, pw, ph);
+          if (imgData) lpDrawCoverImage(ctx, imgData.imgEl, px, py, pw, ph, s.ox, s.oy, s.zoom);
+          else {
+            ctx.fillStyle = '#64748b'; ctx.font = `700 ${Math.round(mm(2.8))}px Inter, sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.label, 0, py + ph / 2);
+          }
+          ctx.strokeStyle = innerFrameColor; ctx.lineWidth = 2.5; ctx.setLineDash([]); ctx.strokeRect(px, py, pw, ph);
+          ctx.strokeStyle = cutColor; ctx.lineWidth = 3; ctx.setLineDash([12, 10]); ctx.strokeRect(fx, fy, fw, fh);
+        } else {
+          const x = mm(s.x), y = mm(s.y), w = mm(s.w), h = mm(s.h);
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(x, y, w, h);
+          if (imgData) lpDrawCoverImage(ctx, imgData.imgEl, x, y, w, h, s.ox, s.oy, s.zoom);
+          else {
+            ctx.fillStyle = '#64748b'; ctx.font = `700 ${Math.round(mm(2.4))}px Inter, sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(`#${idx + 1}`, x + w / 2, y + h / 2 - mm(1.8));
+            ctx.fillText(s.label, x + w / 2, y + h / 2 + mm(1.8));
+          }
+          ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3; ctx.setLineDash([12, 10]); ctx.strokeRect(x, y, w, h);
+        }
+        ctx.restore();
+      });
+      return new Promise((resolve, reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Gagal membuat PNG')), 'image/png', 1.0);
+      });
+    }
+    function lpDownloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+    async function lpDownloadPng() {
+      const btn = document.getElementById('lp-download-btn');
+      const orig = btn ? btn.innerHTML : '';
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span>Membuat PNG...</span>'; }
+      try {
+        const blob = await lpRenderPngBlob();
+        lpDownloadBlob(blob, `craftkita-${lpState.activeProduct}-A4-300dpi.png`);
+        showToast('PNG A4 (2480×3508 px) berhasil diunduh', 'success');
+      } catch (err) {
+        showToast('Gagal mengunduh PNG', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+      }
+    }
+    async function lpShareCanon() {
+      const btn = document.getElementById('lp-share-btn');
+      const orig = btn ? btn.innerHTML : '';
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span>Menyiapkan file...</span>'; }
+      try {
+        const blob = await lpRenderPngBlob();
+        const filename = `craftkita-${lpState.activeProduct}-A4-300dpi.png`;
+        const file = new File([blob], filename, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'Craftkita | Layout Program', text: 'Pilih Canon PRINT untuk mencetak ukuran A4 (100% / Actual Size).' });
+          showToast('Menu Share dibuka. Pilih Canon PRINT.', 'success');
+        } else {
+          lpDownloadBlob(blob, filename);
+          showToast('PNG diunduh — buka lewat Canon PRINT', 'info');
+        }
+      } catch (err) {
+        if (err && err.name !== 'AbortError') showToast('Gagal membagikan file', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+      }
+    }
+    function renderLayoutPage(main) {
+      if (!lpState.slots.length) lpBuildSlots();
+      const presets = [
+        { id: 'polaroid', title: 'Polaroid 2R', badge: '8 pcs', sub: '6×9 cm · 6P + 2L = 8 pcs' },
+        { id: 'ganci_rect', title: 'Ganci Persegi Panjang', badge: '20 pcs', sub: '3,2×5,2 cm (5 × 4)' },
+        { id: 'ganci_sq', title: 'Ganci Persegi', badge: '35 pcs', sub: '3,3×3,3 cm (5 × 7)' }
+      ];
+      const swatches = [
+        { color: '#ffffff', label: 'White' },
+        { color: '#000000', label: 'Black' },
+        { color: '#dbeafe', label: 'Blue' },
+        { color: '#fce7f3', label: 'Pink' },
+        { color: '#fef3c7', label: 'Cream' },
+        { color: '#dcfce7', label: 'Mint' },
+        { color: '#d6ccc2', label: 'Taupe' }
+      ];
+      main.innerHTML = `
+        <div class="space-y-4 animate-fade">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Layout Program</h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">A4 Portrait (210 × 297 mm) &bull; Canon PIXMA TS307</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-full glass-soft text-[11px] font-semibold text-slate-600 dark:text-slate-300">A4 &bull; 300 DPI</span>
+              <span id="lp-count-badge" class="px-3 py-1 rounded-full bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold shadow-sm">${lpState.slots.length} pcs</span>
+            </div>
+          </div>
+
+          <section class="glass rounded-3xl p-4 sm:p-5 space-y-4">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <h3 class="text-sm font-bold text-sky-700 dark:text-sky-300">Pilih Preset Produk</h3>
+                <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 glass-soft px-2.5 py-0.5 rounded-full">Gap 0 mm &bull; Garis Potong</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                ${presets.map(p => {
+                  const active = lpState.activeProduct === p.id;
+                  return `<button type="button" onclick="lpSelectProduct('${p.id}')" class="text-left p-3 rounded-2xl border transition cursor-pointer ${active ? 'border-sky-400 bg-sky-500/15 shadow-sm' : 'border-white/50 dark:border-white/10 glass-soft hover:border-sky-300'}">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs sm:text-sm font-bold ${active ? 'text-sky-700 dark:text-sky-300' : 'text-slate-800 dark:text-slate-100'}">${p.title}</span>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${active ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white' : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}">${p.badge}</span>
+                    </div>
+                    <div class="text-[11px] mt-1 ${active ? 'text-sky-700/80 dark:text-sky-200/80' : 'text-slate-500 dark:text-slate-400'}">${p.sub}</div>
+                  </button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            ${lpState.activeProduct === 'polaroid' ? `
+            <div class="glass-soft rounded-2xl p-3.5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-sky-700 dark:text-sky-300">Warna Luar Frame Polaroid 2R</span>
+                <div class="flex items-center gap-2">
+                  <input id="lp-frame-bg" type="color" value="${escapeHtml(lpState.frameBg)}" oninput="lpSetFrameBg(this.value)" class="w-9 h-8 rounded-lg border border-sky-200 dark:border-slate-700 cursor-pointer bg-white p-0.5" />
+                  <span id="lp-frame-bg-hex" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-800 border border-sky-100 dark:border-slate-700">${escapeHtml(lpState.frameBg.toUpperCase())}</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${swatches.map(sw => `<button type="button" onclick="lpSetFrameBg('${sw.color}')" class="px-2.5 py-1 rounded-xl border border-white/60 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 hover:border-sky-400 text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer transition"><span class="w-3 h-3 rounded-full border border-slate-300" style="background:${sw.color}"></span>${sw.label}</button>`).join('')}
+              </div>
+              <div class="pt-2.5 border-t border-sky-200/50 dark:border-slate-700/60 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-sky-700 dark:text-sky-300">Custom Upload Background Frame</span>
+                  <span id="lp-frame-bg-status" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/80 dark:bg-slate-800 border border-sky-100 dark:border-slate-700">${lpState.customFrameBg ? 'Mode: Custom Gambar' : 'Mode: Warna Solid'}</span>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input id="lp-frame-bg-file" type="file" accept="image/*" onchange="lpOnFrameBgUpload(event)" class="block w-full text-xs text-slate-600 dark:text-slate-300 bg-white/80 dark:bg-slate-800 border border-sky-200/70 dark:border-slate-700 rounded-xl file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-500 file:text-white cursor-pointer" />
+                  <button type="button" onclick="lpClearFrameBg()" class="h-9 px-3.5 rounded-xl glass-soft hover:bg-rose-50 dark:hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold transition whitespace-nowrap">Hapus BG Frame</button>
+                </div>
+              </div>
+            </div>` : ''}
+
+            <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
+              <label class="flex flex-col gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 flex-1">
+                <span>Upload Foto (Bisa Banyak Sekaligus)</span>
+                <input id="lp-file-input" type="file" accept="image/*" multiple onchange="lpOnPhotosUpload(event)" class="block w-full text-xs text-slate-600 dark:text-slate-300 bg-white/85 dark:bg-slate-800 border border-sky-200/70 dark:border-slate-700 rounded-xl file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-gradient-to-r file:from-sky-500 file:to-blue-600 file:text-white cursor-pointer" />
+              </label>
+              <button type="button" onclick="lpClearPhotos()" class="h-10 px-4 rounded-xl glass-soft text-xs font-bold whitespace-nowrap">Hapus Foto</button>
+            </div>
+
+            <div class="glass-soft rounded-2xl p-3.5 space-y-2 border border-sky-200/60 dark:border-sky-500/20">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-sky-700 dark:text-sky-300">Geser &amp; Zoom Foto</span>
+                  <span id="lp-active-slot-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300">Slot ${lpState.activeIdx + 1}</span>
+                </div>
+                <button type="button" onclick="lpResetActiveSlot()" class="px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-sky-600 dark:text-sky-400 border border-sky-200/70 dark:border-slate-700 text-[11px] font-bold">Reset Posisi</button>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Zoom:</span>
+                <input id="lp-zoom-slider" type="range" min="1" max="2.5" step="0.05" value="${(lpState.slots[lpState.activeIdx]?.zoom || 1)}" oninput="lpOnZoomInput(this.value)" class="flex-1 accent-sky-500 cursor-pointer" />
+                <span id="lp-zoom-val" class="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 bg-white/80 dark:bg-slate-800 px-2 py-0.5 rounded-md border border-sky-200/70 dark:border-slate-700 min-w-[48px] text-center">${(lpState.slots[lpState.activeIdx]?.zoom || 1).toFixed(2)}×</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <button type="button" id="lp-download-btn" onclick="lpDownloadPng()" class="h-11 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-sm shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2 active:scale-[0.99] transition">
+                ${icon('download', 'w-4 h-4')}<span>Unduh PNG (300 DPI)</span>
+              </button>
+              <button type="button" id="lp-share-btn" onclick="lpShareCanon()" class="h-11 px-5 rounded-2xl glass-soft font-bold text-sm text-sky-700 dark:text-sky-300 flex items-center justify-center gap-2 active:scale-[0.99] transition">
+                ${icon('upload', 'w-4 h-4')}<span>Share ke Canon PRINT</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="glass rounded-3xl p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-bold text-sky-700 dark:text-sky-300">Pratinjau Kertas A4 (210 × 297 mm)</h3>
+              <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 glass-soft px-2.5 py-0.5 rounded-full">Ketuk &amp; geser foto</span>
+            </div>
+            <div class="rounded-2xl p-3 sm:p-4 bg-sky-100/40 dark:bg-slate-900/50 border border-sky-200/50 dark:border-slate-700/60">
+              <div class="stage-wrap" id="lp-stage-wrap">
+                <div class="sheet" id="lp-sheet"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+
+      lpRenderSheet();
+      if (lpResizeObserver) { lpResizeObserver.disconnect(); lpResizeObserver = null; }
+      const wrap = document.getElementById('lp-stage-wrap');
+      if (wrap && window.ResizeObserver) {
+        lpResizeObserver = new ResizeObserver(lpFitSheet);
+        lpResizeObserver.observe(wrap);
+      }
+      window.addEventListener('resize', lpFitSheet);
+    }
+
     // ==================== MORE ====================
     function renderMorePage(main) {
       const items = isAdminLoggedIn
         ? [
+            { id: 'layout', label: 'Layout Program', sub: 'Susun Polaroid 2R & Ganci di A4 (300 DPI)', icon: 'layout' },
             { id: 'pendataan', label: 'Pendataan', sub: 'Pratinjau & export Excel (.xlsx)', icon: 'fileSpreadsheet' },
             { id: 'orders', label: 'Riwayat Nota', sub: 'Daftar ringkas transaksi (Admin)', icon: 'receipt' },
             { id: 'cashflow', label: 'Arus Kas', sub: 'Pemasukan & pengeluaran', icon: 'wallet' },
             { id: 'settings', label: 'Pengaturan', sub: 'Supabase, identitas toko, PIN & backup', icon: 'settings' }
           ]
-        : [{ id: 'pendataan', label: 'Pendataan', sub: 'Pratinjau & export Excel (.xlsx)', icon: 'fileSpreadsheet' }];
+        : [
+            { id: 'layout', label: 'Layout Program', sub: 'Susun Polaroid 2R & Ganci di A4 (300 DPI)', icon: 'layout' },
+            { id: 'pendataan', label: 'Pendataan', sub: 'Pratinjau & export Excel (.xlsx)', icon: 'fileSpreadsheet' }
+          ];
       main.innerHTML = `<div class="space-y-3 animate-fade">
         <h2 class="text-lg font-bold tracking-tight">Menu Lainnya</h2>
         ${items.map(it => `<button type="button" onclick="navigate('${it.id}')" class="w-full glass rounded-2xl p-4 flex items-center justify-between gap-3 text-left"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-2xl bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400 flex items-center justify-center">${icon(it.icon, 'w-5 h-5')}</div><div><div class="font-bold text-sm">${escapeHtml(it.label)}</div><div class="text-xs text-slate-500">${escapeHtml(it.sub)}</div></div></div>${icon('chevronRight', 'w-4 h-4 text-slate-400')}</button>`).join('')}
