@@ -358,6 +358,7 @@
     const THEME_KEY = 'craftkita_theme';
     const ADMIN_PIN_KEY = 'craftkita_admin_pin';
     const SUPABASE_CONFIG_KEY = 'craftkita_supabase_cfg';
+    const PROOF_BUCKET = 'bukti-transaksi';
     const DEFAULT_SUPABASE_URL = 'https://vvwktcxullsjfunhwcru.supabase.co';
     const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ2d2t0Y3h1bGxzamZ1bmh3Y3J1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwOTM0ODAsImV4cCI6MjExMzY2OTQ4MH0.uLDLH7xBDDflEpa2ptaG4LAm4FmVmcjLgVzex3zhyGU';
     const DEFAULT_ADMIN_PIN = '1234';
@@ -377,6 +378,11 @@
     }
     function isOfflineOrWaChannel(olshop) {
       return normalizeOlshop(olshop) === 'WA/Offline';
+    }
+    function getOrderPaymentStatus(o) {
+      if (o?.voided) return 'void';
+      if (isOfflineOrWaChannel(o?.olshop)) return 'lunas';
+      return o?.proofUrl ? 'lunas' : 'belum_dibayar';
     }
 
     function safeGetStorage(key) {
@@ -575,6 +581,41 @@
         updateSupabaseHeaderStatus('error', 'Supabase Error');
         showToast('Koneksi gagal: ' + (err.message || err), 'error');
       }
+    }
+
+    // ==================== SUPABASE STORAGE (BUKTI TRANSAKSI) ====================
+    async function compressImageToBlob(file, maxWidth = 1080, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round((img.width || maxWidth) * scale));
+            canvas.height = Math.max(1, Math.round((img.height || maxWidth) * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Gagal kompres gambar'))), 'image/jpeg', quality);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadProofToSupabase(file, folder, refId) {
+      const client = getSupabaseClient();
+      if (!client) throw new Error('Supabase belum terhubung');
+      const blob = await compressImageToBlob(file);
+      const safeId = String(refId || 'proof').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const path = `${folder}/${safeId}-${Date.now()}.jpg`;
+      const { error } = await client.storage.from(PROOF_BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+      if (error) throw error;
+      const { data } = client.storage.from(PROOF_BUCKET).getPublicUrl(path);
+      return { url: data.publicUrl, path };
     }
 
     // ==================== MARKETPLACE FEE HELPERS ====================
@@ -799,6 +840,7 @@
         const createdAt = Number(o.createdAt || Date.now());
         const rawId = String(o.id || '');
         const id = rawId && !rawId.startsWith('CK-DEMO-') ? rawId : generateOrderId(olshop, createdAt);
+        const proofUrl = o.proofUrl ? String(o.proofUrl) : '';
         return {
           id, date: String(o.date || todayISO()), createdAt, olshop, note: String(o.note || ''),
           customers: Array.isArray(o.customers) ? o.customers.map(c => Object.assign({}, c, { olshop: normalizeOlshop(c.olshop || olshop) })) : [],
@@ -806,14 +848,19 @@
           totalHpp: Number.isFinite(Number(o.totalHpp)) ? Number(o.totalHpp) : 0,
           qtyTotal: Number.isFinite(Number(o.qtyTotal)) ? Number(o.qtyTotal) : 0,
           voided: !!o.voided,
-          voidedAt: o.voidedAt ? Number(o.voidedAt) : null
+          voidedAt: o.voidedAt ? Number(o.voidedAt) : null,
+          proofUrl,
+          proofPath: o.proofPath ? String(o.proofPath) : '',
+          paymentStatus: isOfflineOrWaChannel(olshop) ? 'lunas' : (proofUrl ? 'lunas' : 'belum_dibayar')
         };
       }) : demo.orders;
       const cashflows = Array.isArray(raw.cashflows) ? raw.cashflows.map(c => ({
         id: String(c.id || uid('CF')), date: String(c.date || todayISO()),
         type: c.type === 'out' ? 'out' : 'in', category: String(c.category || 'Lainnya'),
         amount: Number.isFinite(Number(c.amount)) ? Math.max(0, Number(c.amount)) : 0,
-        note: String(c.note || ''), orderId: c.orderId || null
+        note: String(c.note || ''), orderId: c.orderId || null,
+        proofUrl: c.proofUrl ? String(c.proofUrl) : '',
+        proofPath: c.proofPath ? String(c.proofPath) : ''
       })) : demo.cashflows;
       const opnameHistory = Array.isArray(raw.opnameHistory) ? raw.opnameHistory : [];
       const d = raw.draft && typeof raw.draft === 'object' ? raw.draft : emptyDraft('Shopee');
@@ -872,7 +919,9 @@
       opnameCategory: 'Semua',
       opnameSearch: '',
       opnameSessionNote: '',
-      opnameDraft: {}
+      opnameDraft: {},
+      txTab: 'orders',
+      txStatusFilter: 'all'
     };
 
     function applyTheme(dark) {
@@ -959,6 +1008,7 @@
       { id: 'opname', label: 'Opname Bahan', icon: 'clipboard' },
       { id: 'layout', label: 'Layout Program', icon: 'layout' },
       { id: 'pendataan', label: 'Pendataan', icon: 'fileSpreadsheet' },
+      { id: 'tx_status', label: 'Status Transaksi', icon: 'receipt' },
       { id: 'orders', label: 'Riwayat Nota', icon: 'receipt', admin: true },
       { id: 'cashflow', label: 'Arus Kas', icon: 'wallet', admin: true },
       { id: 'settings', label: 'Pengaturan', icon: 'settings', admin: true }
@@ -1008,7 +1058,7 @@
       const mNavWrap = document.querySelector('#mobile-nav > div');
       if (mNavWrap) {
         mNavWrap.innerHTML = getMobileMenus().map(m => {
-          const active = ui.page === m.id || (m.id === 'more' && isAdminLoggedIn && ['pendataan', 'orders', 'cashflow', 'settings'].includes(ui.page));
+          const active = ui.page === m.id || (m.id === 'more' && ['tx_status', 'pendataan', 'orders', 'cashflow', 'settings', 'layout'].includes(ui.page) && !['pendataan', 'opname'].includes(ui.page));
           return `<button type="button" onclick="navigate('${m.id}')" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition ${active ? 'bg-sky-500/15 text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'}">${icon(m.icon, 'w-5 h-5')}<span class="text-[10px] font-semibold mt-0.5 leading-none">${escapeHtml(m.label)}</span></button>`;
         }).join('');
       }
@@ -1036,6 +1086,7 @@
         else if (ui.page === 'opname') renderOpnamePage(main);
         else if (ui.page === 'layout') renderLayoutPage(main);
         else if (ui.page === 'pendataan') renderPendataanPage(main);
+        else if (ui.page === 'tx_status') renderTxStatusPage(main);
         else if (ui.page === 'orders') renderOrdersPage(main);
         else if (ui.page === 'cashflow') renderCashflowPage(main);
         else if (ui.page === 'settings') renderSettingsPage(main);
@@ -1115,6 +1166,112 @@
       navigate('dashboard');
     }
 
+    // ==================== STATUS TRANSAKSI & BUKTI ====================
+    function renderTxStatusPage(main) {
+      const tab = ui.txTab || 'orders';
+      const f = ui.txStatusFilter || 'all';
+      const orders = state.orders.filter(o => !o.voided);
+      const matFlows = state.cashflows.filter(c => c.type === 'out' && ['Bahan', 'Opname', 'QR'].includes(c.category));
+      const filteredOrders = orders.filter(o => f === 'all' || getOrderPaymentStatus(o) === f);
+      const filteredMats = matFlows.filter(c => f === 'all' || ((c.proofUrl ? 'lunas' : 'belum_dibayar') === f));
+
+      const btnTab = (k, lbl) => `<button type="button" onclick="ui.txTab='${k}'; renderTxStatusPage(document.getElementById('main-content'));" class="h-9 px-3.5 rounded-xl text-xs font-bold transition ${tab === k ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-sm' : 'glass-soft text-slate-600 dark:text-slate-300'}">${lbl}</button>`;
+      const btnF = (k, lbl) => `<button type="button" onclick="ui.txStatusFilter='${k}'; renderTxStatusPage(document.getElementById('main-content'));" class="h-8 px-3 rounded-xl text-[11px] font-bold transition ${f === k ? 'bg-orange-500 text-white shadow-sm' : 'glass-soft text-slate-600 dark:text-slate-300'}">${lbl}</button>`;
+
+      const listHtml = tab === 'orders'
+        ? (filteredOrders.length ? filteredOrders.map(o => {
+            const ch = normalizeOlshop(o.olshop);
+            const st = getOrderPaymentStatus(o);
+            const isOff = isOfflineOrWaChannel(ch);
+            const badge = st === 'lunas'
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">Lunas</span>'
+              : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">Belum Dibayar</span>';
+            return `<div class="glass rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5"><span class="font-mono font-bold text-xs">${escapeHtml(o.id)}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getOlshopBadgeClass(ch)}">${escapeHtml(ch)}</span>${badge}</div>
+                <div class="text-[11px] text-slate-500">${formatDateShort(o.date)} ${formatTime(o.createdAt)} &bull; <b class="text-sky-600 dark:text-sky-400">${formatRp(o.grandTotal)}</b></div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${o.proofUrl ? `<button type="button" onclick="openProofPreviewModal('order','${escapeHtml(o.id)}')" class="h-9 px-3 rounded-xl glass-soft text-xs font-bold text-sky-600">Lihat Bukti</button>` : ''}
+                ${!isOff ? `<label class="h-9 px-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white text-xs font-bold flex items-center cursor-pointer active:scale-95 transition">${o.proofUrl ? 'Ganti' : 'Upload Bukti'}<input type="file" accept="image/*" class="hidden" onchange="handleProofUpload(event,'order','${escapeHtml(o.id)}')" /></label>` : '<span class="text-[10px] text-slate-400">Offline</span>'}
+              </div>
+            </div>`;
+          }).join('') : '<div class="glass rounded-2xl p-6 text-center text-xs text-slate-500">Belum ada transaksi.</div>')
+        : (filteredMats.length ? filteredMats.map(c => {
+            const hasProof = !!c.proofUrl;
+            const badge = hasProof
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">Lunas</span>'
+              : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">Belum Dibayar</span>';
+            return `<div class="glass rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-xs">${escapeHtml(c.note || c.category)}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700">${escapeHtml(c.category)}</span>${badge}</div>
+                <div class="text-[11px] text-slate-500">${formatDateShort(c.date)} &bull; <b class="text-rose-500">${formatRp(c.amount)}</b></div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${hasProof ? `<button type="button" onclick="openProofPreviewModal('cashflow','${escapeHtml(c.id)}')" class="h-9 px-3 rounded-xl glass-soft text-xs font-bold text-sky-600">Lihat Bukti</button>` : ''}
+                <label class="h-9 px-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white text-xs font-bold flex items-center cursor-pointer active:scale-95 transition">${hasProof ? 'Ganti' : 'Upload Bukti'}<input type="file" accept="image/*" class="hidden" onchange="handleProofUpload(event,'cashflow','${escapeHtml(c.id)}')" /></label>
+              </div>
+            </div>`;
+          }).join('') : '<div class="glass rounded-2xl p-6 text-center text-xs text-slate-500">Belum ada riwayat bahan/consumable.</div>');
+
+      main.innerHTML = `<div class="space-y-4 animate-fade">
+        <h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Status Transaksi</h2>
+        <div class="glass rounded-2xl p-3 space-y-2.5">
+          <div class="flex flex-wrap gap-1.5">${btnTab('orders', `Penjualan (${orders.length})`)}${btnTab('materials', `Bahan Baku / Consumable (${matFlows.length})`)}</div>
+          <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">${btnF('all', 'Semua')}${btnF('belum_dibayar', 'Belum Dibayar')}${btnF('lunas', 'Lunas')}</div>
+        </div>
+        <div class="space-y-2.5">${listHtml}</div>
+      </div>`;
+    }
+
+    async function handleProofUpload(e, kind, id) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      showToast('Mengupload bukti ke Supabase...', 'info');
+      try {
+        const { url, path } = await uploadProofToSupabase(file, kind === 'order' ? 'orders' : 'materials', id);
+        if (kind === 'order') {
+          const o = state.orders.find(x => x.id === id);
+          if (o) { o.proofUrl = url; o.proofPath = path; o.paymentStatus = 'lunas'; }
+        } else {
+          const c = state.cashflows.find(x => x.id === id);
+          if (c) { c.proofUrl = url; c.proofPath = path; }
+        }
+        saveState();
+        showToast('Bukti tersimpan & status Lunas', 'success');
+        renderPage();
+      } catch (err) {
+        showToast('Gagal upload: ' + (err.message || err), 'error');
+      }
+    }
+
+    function openProofPreviewModal(kind, id) {
+      const rec = kind === 'order' ? state.orders.find(x => x.id === id) : state.cashflows.find(x => x.id === id);
+      if (!rec || !rec.proofUrl) return;
+      openModal(`<div class="space-y-4">
+        <div class="flex items-center justify-between"><h3 class="font-extrabold text-base">Bukti Transaksi</h3><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
+        <div class="rounded-2xl overflow-hidden border bg-slate-100 dark:bg-slate-900"><img src="${escapeHtml(rec.proofUrl)}" alt="Bukti" class="w-full max-h-[65vh] object-contain mx-auto" /></div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="h-11 rounded-2xl glass-soft font-bold text-xs flex items-center justify-center cursor-pointer">Ganti Foto<input type="file" accept="image/*" class="hidden" onchange="handleProofUpload(event,'${kind}','${escapeHtml(id)}'); closeModal();" /></label>
+          <button type="button" onclick="removeProof('${kind}','${escapeHtml(id)}')" class="h-11 rounded-2xl bg-rose-500 text-white font-bold text-xs">Hapus Bukti</button>
+        </div>
+      </div>`);
+    }
+
+    function removeProof(kind, id) {
+      if (kind === 'order') {
+        const o = state.orders.find(x => x.id === id);
+        if (o) { o.proofUrl = ''; o.proofPath = ''; o.paymentStatus = isOfflineOrWaChannel(o.olshop) ? 'lunas' : 'belum_dibayar'; }
+      } else {
+        const c = state.cashflows.find(x => x.id === id);
+        if (c) { c.proofUrl = ''; c.proofPath = ''; }
+      }
+      saveState();
+      closeModal();
+      showToast('Bukti dihapus', 'info');
+      renderPage();
+    }
+
     // ==================== DASHBOARD ====================
     function onChangeDashOlshop(val) {
       ui.dashOlshopFilter = val || 'Semua';
@@ -1143,6 +1300,7 @@
       const lowProducts = state.products.filter(p => p.stock <= 5);
       const lowMaterials = state.materials.filter(m => m.stock <= m.minStock);
       const lowTotal = lowProducts.length + lowMaterials.length;
+      const unpaidOnline = validOrders.filter(o => !isOfflineOrWaChannel(o.olshop) && !o.proofUrl).length;
 
       const olshopMap = {};
       OLSHOPS.forEach(o => { olshopMap[o] = { count: 0, total: 0 }; });
@@ -1195,8 +1353,9 @@
               </div>
             </div>
           </div>
-          <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
             <div class="glass rounded-2xl p-3.5 sm:p-4"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Nota</div><div class="font-extrabold text-base sm:text-xl mt-1">${validOrders.length}</div></div>
+            <button type="button" onclick="navigate('tx_status')" class="glass rounded-2xl p-3.5 sm:p-4 text-left hover:border-amber-400 transition"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Belum Lunas</div><div class="font-extrabold text-base sm:text-xl mt-1 ${unpaidOnline ? 'text-amber-600' : 'text-emerald-600'}">${unpaidOnline}</div></button>
             <div class="glass rounded-2xl p-3.5 sm:p-4"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Produk</div><div class="font-extrabold text-base sm:text-xl mt-1">${state.products.length}</div></div>
             <div class="glass rounded-2xl p-3.5 sm:p-4"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Stok Menipis</div><div class="font-extrabold text-base sm:text-xl mt-1 ${lowTotal ? 'text-rose-500' : 'text-emerald-600'}">${lowTotal}</div></div>
           </div>
@@ -1355,9 +1514,14 @@
         grandTotal += gSub;
         return { id: g.id, label: g.label, olshop: gOlshop, items, subtotal: gSub };
       });
-      const order = { id: orderId, date: todayISO(), createdAt: now, olshop: ch, note: '', customers: savedCustomers, grandTotal, totalHpp, qtyTotal, voided: false, voidedAt: null };
+      const order = {
+        id: orderId, date: todayISO(), createdAt: now, olshop: ch, note: '',
+        customers: savedCustomers, grandTotal, totalHpp, qtyTotal,
+        voided: false, voidedAt: null, proofUrl: '', proofPath: '',
+        paymentStatus: isOfflineOrWaChannel(ch) ? 'lunas' : 'belum_dibayar'
+      };
       state.orders.unshift(order);
-      state.cashflows.unshift({ id: uid('CF'), date: order.date, type: 'in', category: 'Penjualan', amount: order.grandTotal, note: `Nota ${order.id} (${order.olshop})`, orderId: order.id });
+      state.cashflows.unshift({ id: uid('CF'), date: order.date, type: 'in', category: 'Penjualan', amount: order.grandTotal, note: `Nota ${order.id} (${order.olshop})`, orderId: order.id, proofUrl: '', proofPath: '' });
       state.draft = emptyDraft(ch);
       saveState(); showToast(`Nota ${order.id} tersimpan.`, 'success');
       refreshPOSHeaderBadge(); refreshPOSCatalog(); refreshPOSCheckout(); openReceiptModal(order.id);
@@ -1597,11 +1761,12 @@
             ${packFieldsHtml}
             <div><label class="block text-xs font-semibold mb-1">Catatan</label><input id="mf-note" value="${escapeHtml(m ? m.note : '')}" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div>
           </div>
+          <div><label class="block text-xs font-semibold mb-1">Bukti Transaksi Bahan / Consumable (opsional)</label><input id="mf-proof" type="file" accept="image/*" class="w-full text-xs" /></div>
           <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer"><input id="mf-record-cash" type="checkbox" ${!m ? 'checked' : ''} class="w-4 h-4 accent-rose-500" /><span>Catat ke Arus Kas</span></label>
           <div class="grid grid-cols-2 gap-2.5 pt-2"><button type="button" onclick="closeModal()" class="h-11 rounded-2xl glass-soft font-bold text-xs">Batal</button><button type="submit" class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs">Simpan</button></div>
         </form></div>`);
     }
-    function saveMaterialForm(e, id) {
+    async function saveMaterialForm(e, id) {
       e.preventDefault();
       const existing = id ? state.materials.find(x => x.id === id) : null;
       const d = {
@@ -1615,19 +1780,30 @@
       const price = isAdminLoggedIn ? Math.max(0, Number(document.getElementById('mf-price')?.value) || 0) : (existing ? (Number(existing.price) || 0) : 0);
       const packQty = isAdminLoggedIn ? Math.max(1, Math.round(Number(document.getElementById('mf-pack-qty')?.value) || 1)) : (existing ? Math.max(1, Number(existing.packQty) || 1) : 1);
       const recordCash = !!document.getElementById('mf-record-cash')?.checked;
+      const proofFile = document.getElementById('mf-proof')?.files?.[0];
+      let proofUrl = '', proofPath = '';
+      if (proofFile) {
+        showToast('Mengupload bukti...', 'info');
+        try {
+          const up = await uploadProofToSupabase(proofFile, 'materials', id || d.name);
+          proofUrl = up.url; proofPath = up.path;
+        } catch (err) {
+          showToast('Gagal upload bukti: ' + (err.message || err), 'warning');
+        }
+      }
       d.price = price; d.packQty = packQty;
       const unitCost = price / packQty;
       if (existing) {
         const diffStock = d.stock - existing.stock;
         Object.assign(existing, d); ui.opnameDraft[id] = d.stock;
         if (recordCash && diffStock > 0 && unitCost > 0) {
-          state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Bahan', amount: Math.round(diffStock * unitCost), note: `Restok ${d.name}`, orderId: null });
+          state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Bahan', amount: Math.round(diffStock * unitCost), note: `Restok ${d.name}`, orderId: null, proofUrl, proofPath });
         }
       } else {
         const nid = uid('M');
         state.materials.push(Object.assign({ id: nid }, d)); ui.opnameDraft[nid] = d.stock;
         if (recordCash && d.stock > 0 && unitCost > 0) {
-          state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Bahan', amount: Math.round(d.stock * unitCost), note: `Beli ${d.name}`, orderId: null });
+          state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Bahan', amount: Math.round(d.stock * unitCost), note: `Beli ${d.name}`, orderId: null, proofUrl, proofPath });
         }
       }
       saveState(); closeModal(); renderOpnamePage(document.getElementById('main-content'));
@@ -1651,6 +1827,7 @@
             <div><label class="block text-xs font-semibold mb-1">Pack</label><input id="rf-qty" type="number" min="1" required oninput="updateRestockPreview()" value="1" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm font-bold" /></div>
             ${packInputsHtml}
           </div>
+          <div><label class="block text-xs font-semibold mb-1">Bukti Transaksi (opsional)</label><input id="rf-proof" type="file" accept="image/*" class="w-full text-xs" /></div>
           <div id="rf-preview" class="p-2.5 rounded-xl bg-sky-50/80 dark:bg-slate-800/70 text-xs font-semibold"></div>
           <button type="submit" class="w-full h-11 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-xs">Simpan Restok</button>
         </form></div>`);
@@ -1668,7 +1845,7 @@
       const el = document.getElementById('rf-preview');
       if (el) el.innerHTML = `+<b>${packs * effPackQty} pcs</b> &bull; Kas Keluar: <b class="text-rose-500">${formatRp(Math.round(packs * effPrice))}</b>`;
     }
-    function saveRestockMaterialForm(e, id) {
+    async function saveRestockMaterialForm(e, id) {
       e.preventDefault();
       const m = state.materials.find(x => x.id === id);
       if (!m) return;
@@ -1676,8 +1853,19 @@
       const packPrice = isAdminLoggedIn ? Math.max(0, Number(document.getElementById('rf-price')?.value) || 0) : (Number(m.price) || 0);
       const packQty = isAdminLoggedIn ? Math.max(1, Math.round(Number(document.getElementById('rf-pack')?.value) || m.packQty || 1)) : Math.max(1, Number(m.packQty) || 1);
       m.stock += packs * packQty; m.price = packPrice; m.packQty = packQty; ui.opnameDraft[id] = m.stock;
+      const proofFile = document.getElementById('rf-proof')?.files?.[0];
+      let proofUrl = '', proofPath = '';
+      if (proofFile) {
+        showToast('Mengupload bukti...', 'info');
+        try {
+          const up = await uploadProofToSupabase(proofFile, 'materials', id);
+          proofUrl = up.url; proofPath = up.path;
+        } catch (err) {
+          showToast('Gagal upload bukti: ' + (err.message || err), 'warning');
+        }
+      }
       const totalOut = Math.round(packs * packPrice);
-      if (totalOut > 0) state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Bahan', amount: totalOut, note: `Restok ${m.name}`, orderId: null });
+      if (totalOut > 0) state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Bahan', amount: totalOut, note: `Restok ${m.name}`, orderId: null, proofUrl, proofPath });
       saveState(); closeModal(); renderOpnamePage(document.getElementById('main-content'));
     }
 
@@ -1689,7 +1877,7 @@
       changed.forEach(m => {
         const prev = m.stock; const next = Number(ui.opnameDraft[m.id]); const diff = next - prev; m.stock = next;
         const unitCost = getMaterialUnitCost(m);
-        if (diff > 0 && unitCost > 0) state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Opname', amount: Math.round(diff * unitCost), note: `Opname +${diff} ${m.name}`, orderId: null });
+        if (diff > 0 && unitCost > 0) state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'Opname', amount: Math.round(diff * unitCost), note: `Opname +${diff} ${m.name}`, orderId: null, proofUrl: '', proofPath: '' });
       });
       state.opnameHistory.unshift({ id: uid('OPN'), date: todayISO(), createdAt: Date.now(), changedCount: changed.length, note: ui.opnameSessionNote.trim(), items });
       ui.opnameSessionNote = ''; ui.opnameDraft = {}; saveState(); showToast('Opname tersimpan', 'success'); renderOpnamePage(document.getElementById('main-content'));
@@ -1731,7 +1919,7 @@
       if (!mat) { showToast(`QR tidak dikenal: ${rawId}`, 'warning'); return; }
       const old = mat.stock; mat.stock = Math.max(0, mat.stock - 1); ui.opnameDraft[mat.id] = mat.stock;
       const unitCost = getMaterialUnitCost(mat);
-      if (unitCost > 0) state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'QR', amount: Math.round(unitCost), note: `Scan QR -1 ${mat.name}`, orderId: null });
+      if (unitCost > 0) state.cashflows.unshift({ id: uid('CF'), date: todayISO(), type: 'out', category: 'QR', amount: Math.round(unitCost), note: `Scan QR -1 ${mat.name}`, orderId: null, proofUrl: '', proofPath: '' });
       state.opnameHistory.unshift({ id: uid('QR'), date: todayISO(), createdAt: Date.now(), changedCount: 1, note: 'QR', items: [{ materialId: mat.id, name: mat.name, category: mat.category, unit: mat.unit, systemStock: old, physicalStock: mat.stock, diff: mat.stock - old }] });
       saveState(); showToast(`${mat.name}: ${old} → ${mat.stock}`, 'success');
       if (ui.page === 'opname') renderOpnamePage(document.getElementById('main-content'));
@@ -1977,7 +2165,6 @@
         });
         ws.autoFilter = { from: 'A4', to: `J${4 + rows.length}` };
 
-        // Sheet 2: Ringkasan
         const wsSum = wb.addWorksheet('Ringkasan', { views: [{ showGridLines: true }] });
         wsSum.columns = [{ width: 20 }, { width: 12 }, { width: 18 }, { width: 20 }, { width: 18 }, { width: 18 }];
         wsSum.mergeCells('A1:F1');
@@ -2195,12 +2382,18 @@
           <thead class="bg-sky-50/70 dark:bg-slate-800/70 text-[11px] uppercase text-slate-500"><tr><th class="px-4 py-3">No Trx</th><th class="px-4 py-3">Channel</th><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3 text-right">Total</th><th class="px-4 py-3 text-center">Status</th><th class="px-4 py-3 text-center">Aksi</th></tr></thead>
           <tbody class="divide-y divide-slate-200/70 dark:divide-slate-700/70">${filtered.length ? filtered.map(o => {
             const ch = normalizeOlshop(o.olshop);
+            const paySt = getOrderPaymentStatus(o);
+            const statusBadge = o.voided
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-600">VOID</span>'
+              : paySt === 'lunas'
+                ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Lunas</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">Belum Dibayar</span>';
             return `<tr class="${o.voided ? 'opacity-60 bg-rose-50/30 dark:bg-rose-950/15' : ''}">
               <td class="px-4 py-3 font-mono font-bold ${o.voided ? 'line-through' : ''}">${escapeHtml(o.id)}</td>
               <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getOlshopBadgeClass(ch)}">${escapeHtml(ch)}</span></td>
               <td class="px-4 py-3 text-xs text-slate-500">${formatDateShort(o.date)} ${formatTime(o.createdAt)}</td>
               <td class="px-4 py-3 text-right font-extrabold ${o.voided ? 'line-through text-slate-400' : 'text-sky-600'}">${formatRp(o.grandTotal)}</td>
-              <td class="px-4 py-3 text-center">${o.voided ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-600">VOID</span>' : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Aktif</span>'}</td>
+              <td class="px-4 py-3 text-center">${statusBadge}</td>
               <td class="px-4 py-3 text-center"><div class="inline-flex gap-1.5">
                 <button type="button" onclick="openReceiptModal('${escapeHtml(o.id)}')" class="h-8 px-2.5 rounded-lg glass-soft text-[11px] font-bold text-sky-600">Struk</button>
                 ${!o.voided ? `<button type="button" onclick="voidOrder('${escapeHtml(o.id)}')" class="h-8 px-2.5 rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-700 text-[11px] font-bold">Void</button>` : ''}
@@ -2233,12 +2426,14 @@
     }
     function openReceiptModal(orderId) {
       const o = state.orders.find(x => x.id === orderId); if (!o) return;
+      const paySt = getOrderPaymentStatus(o);
       openModal(`<div class="space-y-4"><div class="flex items-center justify-between"><h3 class="font-extrabold text-base">Struk</h3><button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full glass-soft flex items-center justify-center">${icon('x', 'w-4 h-4')}</button></div>
         <div id="print-area" class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 space-y-2">
-          <div class="text-center pb-2"><div class="font-extrabold text-sm tracking-wide">CRAFTKITA</div><div class="text-[11px] font-semibold text-slate-500">P.O.S v3.5</div>${o.voided ? '<div class="mt-1 inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-600">VOID</div>' : ''}</div>
+          <div class="text-center pb-2"><div class="font-extrabold text-sm tracking-wide">CRAFTKITA</div><div class="text-[11px] font-semibold text-slate-500">P.O.S v3.5</div>${o.voided ? '<div class="mt-1 inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-600">VOID</div>' : `<div class="mt-1 inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${paySt === 'lunas' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${paySt === 'lunas' ? 'LUNAS' : 'BELUM DIBAYAR'}</div>`}</div>
           <div class="text-xs grid grid-cols-2 gap-1 pt-2 border-t border-dashed"><span class="text-slate-500">No. Trx</span><span class="text-right font-mono font-bold">${escapeHtml(o.id)}</span><span class="text-slate-500">Tanggal</span><span class="text-right">${formatDateShort(o.date)}</span><span class="text-slate-500">Channel</span><span class="text-right font-semibold">${escapeHtml(normalizeOlshop(o.olshop))}</span></div>
           ${(o.customers || []).map(g => `<div class="pt-2 border-t border-dashed text-xs space-y-1"><div class="font-bold">${escapeHtml(g.label)}</div>${(g.items || []).map(it => `<div class="flex justify-between"><span>${escapeHtml(it.name)} (${it.qty}x)</span><span class="font-semibold">${formatRp(getItemHpp(it) * it.qty)}</span></div>`).join('')}</div>`).join('')}
           <div class="pt-2 border-t border-dashed flex justify-between font-extrabold"><span>Total</span><span class="text-sky-600">${formatRp(o.grandTotal)}</span></div>
+          ${o.proofUrl ? `<div class="pt-2 border-t border-dashed"><img src="${escapeHtml(o.proofUrl)}" alt="Bukti" class="w-full max-h-52 object-contain rounded-xl" /></div>` : ''}
         </div>
         <div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="copyOrderWA('${escapeHtml(o.id)}')" class="h-11 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs">WhatsApp</button><button type="button" onclick="window.print()" class="h-11 rounded-xl glass-soft font-bold text-xs">Cetak</button></div>
       </div>`);
@@ -2259,7 +2454,7 @@
       main.innerHTML = `<div class="space-y-4 animate-fade">
         <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Arus Kas</h2><button type="button" onclick="openCashflowModal()" class="h-10 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold">+ Catat</button></div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3"><div class="glass rounded-2xl p-4"><div class="text-[11px] text-slate-500">Masuk</div><div class="font-extrabold text-lg text-emerald-600">${formatRp(totalIn)}</div></div><div class="glass rounded-2xl p-4"><div class="text-[11px] text-slate-500">Keluar</div><div class="font-extrabold text-lg text-rose-500">${formatRp(totalOut)}</div></div><div class="glass rounded-2xl p-4"><div class="text-[11px] text-slate-500">Saldo</div><div class="font-extrabold text-lg text-sky-600">${formatRp(totalIn - totalOut)}</div></div></div>
-        <div class="space-y-2">${list.map(c => `<div class="glass rounded-2xl p-3.5 flex items-center justify-between gap-2 text-xs"><div><div class="font-bold">${escapeHtml(c.category)}</div><div class="text-slate-500">${formatDateShort(c.date)} &bull; ${escapeHtml(c.note || '-')}</div></div><span class="font-extrabold ${c.type === 'in' ? 'text-emerald-600' : 'text-rose-500'}">${c.type === 'in' ? '+' : '-'}${formatRp(c.amount)}</span></div>`).join('')}</div>
+        <div class="space-y-2">${list.map(c => `<div class="glass rounded-2xl p-3.5 flex items-center justify-between gap-2 text-xs"><div><div class="font-bold">${escapeHtml(c.category)}</div><div class="text-slate-500">${formatDateShort(c.date)} &bull; ${escapeHtml(c.note || '-')}</div></div><div class="flex items-center gap-2">${c.proofUrl ? `<button type="button" onclick="openProofPreviewModal('cashflow','${escapeHtml(c.id)}')" class="h-7 px-2.5 rounded-lg glass-soft text-[10px] font-bold text-sky-600">Bukti</button>` : ''}<span class="font-extrabold ${c.type === 'in' ? 'text-emerald-600' : 'text-rose-500'}">${c.type === 'in' ? '+' : '-'}${formatRp(c.amount)}</span></div></div>`).join('')}</div>
       </div>`;
     }
     function openCashflowModal() {
@@ -2270,7 +2465,7 @@
     }
     function saveCashflowForm(e) {
       e.preventDefault();
-      state.cashflows.unshift({ id: uid('CF'), date: document.getElementById('cf-date').value, type: document.getElementById('cf-type').value, category: document.getElementById('cf-cat').value.trim(), amount: Number(document.getElementById('cf-amount').value) || 0, note: document.getElementById('cf-note').value.trim(), orderId: null });
+      state.cashflows.unshift({ id: uid('CF'), date: document.getElementById('cf-date').value, type: document.getElementById('cf-type').value, category: document.getElementById('cf-cat').value.trim(), amount: Number(document.getElementById('cf-amount').value) || 0, note: document.getElementById('cf-note').value.trim(), orderId: null, proofUrl: '', proofPath: '' });
       saveState(); closeModal(); renderPage();
     }
 
@@ -2418,69 +2613,58 @@
     async function lpOnPhotosUpload(e) {
       const files = Array.from(e.target.files || []); if (!files.length) return;
       const loaded = await Promise.all(files.map(f => new Promise(res => { const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => res({ src: r.result, imgEl: img, naturalW: img.naturalWidth, naturalH: img.naturalHeight }); img.src = r.result; }; r.readAsDataURL(f); })));
-      lpState.uploadedImages = lpState.uploadedImages.concat(loaded);
-      lpState.slots.forEach((s, i) => { s.imgIdx = i % lpState.uploadedImages.length; });
-      lpRenderSheet();
+      lpState.uploadedImages.push(...loaded);
+      lpState.slots.forEach((s, i) => { if (s.imgIdx === null) s.imgIdx = i % lpState.uploadedImages.length; });
+      lpRenderSheet(); lpSyncSlotControls(); showToast(`${loaded.length} foto dimuat`, 'success');
     }
-    function lpClearPhotos() { lpState.uploadedImages = []; lpState.slots.forEach(s => { s.imgIdx = null; s.ox = 0; s.oy = 0; s.zoom = 1; }); lpSyncSlotControls(); lpRenderSheet(); }
-    function lpOnZoomInput(val) { const s = lpState.slots[lpState.activeIdx]; if (!s) return; s.zoom = Number(val) || 1; const t = document.getElementById('lp-zoom-val'); if (t) t.textContent = `${s.zoom.toFixed(2)}×`; const el = document.querySelector('#lp-sheet .lp-slot.active-slot .lp-photo-box img'); if (el) el.style.transform = lpImgTransform(s); }
+    function lpSetZoom(val) { const s = lpState.slots[lpState.activeIdx]; if (!s) return; s.zoom = parseFloat(val) || 1; lpSyncSlotControls(); lpRenderSheet(); }
     function lpResetActiveSlot() { const s = lpState.slots[lpState.activeIdx]; if (!s) return; s.ox = 0; s.oy = 0; s.zoom = 1; lpSyncSlotControls(); lpRenderSheet(); }
-    function lpDrawCoverImage(ctx, imgEl, bx, by, bw, bh, oxMm, oyMm, zoom) {
-      ctx.save(); ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
-      const r = imgEl.naturalWidth / imgEl.naturalHeight, br = bw / bh;
-      let dw = r > br ? bh * r : bw, dh = r > br ? bh : bw / r;
-      dw *= zoom; dh *= zoom;
-      ctx.drawImage(imgEl, bx + bw/2 + oxMm*LP_PX_PER_MM_300 - dw/2, by + bh/2 + oyMm*LP_PX_PER_MM_300 - dh/2, dw, dh);
-      ctx.restore();
+    function lpClearAll() { lpState.uploadedImages = []; lpState.customFrameBg = null; lpState.slots.forEach(s => { s.imgIdx = null; s.ox = 0; s.oy = 0; s.zoom = 1; }); lpRenderSheet(); lpSyncSlotControls(); }
+    function lpDrawCover(ctx, img, dx, dy, dw, dh, s) {
+      const ir = img.naturalWidth / img.naturalHeight, tr = dw / dh; let sw, sh, sx, sy;
+      if (ir > tr) { sh = img.naturalHeight; sw = sh * tr; sx = (img.naturalWidth - sw)/2; sy = 0; } else { sw = img.naturalWidth; sh = sw / tr; sx = 0; sy = (img.naturalHeight - sh)/2; }
+      ctx.save(); ctx.beginPath(); ctx.rect(dx, dy, dw, dh); ctx.clip(); ctx.translate(dx + dw/2 + s.ox*LP_PX_PER_MM_300, dy + dh/2 + s.oy*LP_PX_PER_MM_300); ctx.scale(s.zoom, s.zoom); ctx.drawImage(img, sx, sy, sw, sh, -dw/2, -dh/2, dw, dh); ctx.restore();
     }
-    function lpExportPNG() {
-      const canvas = document.createElement('canvas'); canvas.width = LP_A4_PX_W; canvas.height = LP_A4_PX_H;
-      const ctx = canvas.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      const bg = lpState.frameBg, cutColor = lpGetCutLineColor(lpState.activeProduct === 'polaroid', bg), innerFrameColor = lpGetInnerFrameColor(bg);
-      lpState.slots.forEach((s) => {
-        const sx = s.x*LP_PX_PER_MM_300, sy = s.y*LP_PX_PER_MM_300, sw = s.w*LP_PX_PER_MM_300, sh = s.h*LP_PX_PER_MM_300;
-        const imgData = s.imgIdx !== null ? lpState.uploadedImages[s.imgIdx] : null;
+    function lpExportA4PNG() {
+      const c = document.createElement('canvas'); c.width = LP_A4_PX_W; c.height = LP_A4_PX_H; const ctx = c.getContext('2d'); const mm = LP_PX_PER_MM_300;
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+      const cutColor = lpGetCutLineColor(lpState.activeProduct === 'polaroid', lpState.frameBg);
+      lpState.slots.forEach(s => {
+        const x = s.x*mm, y = s.y*mm, w = s.w*mm, h = s.h*mm; const imgData = s.imgIdx !== null ? lpState.uploadedImages[s.imgIdx] : null;
         if (s.kind === 'polaroid') {
-          ctx.save(); ctx.translate(sx+sw/2, sy+sh/2); if (s.rot) ctx.rotate(Math.PI/2);
-          const pw = 60*LP_PX_PER_MM_300, ph = 90*LP_PX_PER_MM_300;
-          ctx.fillStyle = bg; ctx.fillRect(-pw/2, -ph/2, pw, ph);
-          if (lpState.customFrameBg) lpDrawCoverImage(ctx, lpState.customFrameBg.imgEl, -pw/2, -ph/2, pw, ph, 0, 0, 1);
-          const boxW = 53*LP_PX_PER_MM_300, boxH = 75.5*LP_PX_PER_MM_300, boxX = -pw/2 + 3.5*LP_PX_PER_MM_300, boxY = -ph/2 + 3.5*LP_PX_PER_MM_300;
-          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(boxX, boxY, boxW, boxH);
-          if (imgData) lpDrawCoverImage(ctx, imgData.imgEl, boxX, boxY, boxW, boxH, s.ox, s.oy, s.zoom);
-          ctx.strokeStyle = innerFrameColor; ctx.lineWidth = 0.3*LP_PX_PER_MM_300; ctx.strokeRect(boxX, boxY, boxW, boxH); ctx.restore();
-        } else {
-          ctx.fillStyle = '#f8fafc'; ctx.fillRect(sx, sy, sw, sh);
-          if (imgData) lpDrawCoverImage(ctx, imgData.imgEl, sx, sy, sw, sh, s.ox, s.oy, s.zoom);
-        }
-        ctx.save(); ctx.strokeStyle = cutColor; ctx.lineWidth = 0.35*LP_PX_PER_MM_300; ctx.setLineDash([2.2*LP_PX_PER_MM_300, 1.5*LP_PX_PER_MM_300]); ctx.strokeRect(sx, sy, sw, sh); ctx.restore();
+          ctx.save(); ctx.translate(x + w/2, y + h/2); if (s.rot) ctx.rotate(Math.PI/2);
+          ctx.fillStyle = lpState.frameBg; ctx.fillRect(-30*mm, -45*mm, 60*mm, 90*mm);
+          if (lpState.customFrameBg) { const bg = lpState.customFrameBg.imgEl, ir = bg.naturalWidth/bg.naturalHeight, tr = 60/90; let sw,sh,sx,sy; if (ir>tr){sh=bg.naturalHeight;sw=sh*tr;sx=(bg.naturalWidth-sw)/2;sy=0;}else{sw=bg.naturalWidth;sh=sw/tr;sx=0;sy=(bg.naturalHeight-sh)/2;} ctx.drawImage(bg, sx, sy, sw, sh, -30*mm, -45*mm, 60*mm, 90*mm); }
+          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-26.5*mm, -41.5*mm, 53*mm, 75.5*mm);
+          if (imgData) lpDrawCover(ctx, imgData.imgEl, -26.5*mm, -41.5*mm, 53*mm, 75.5*mm, s);
+          ctx.restore();
+        } else { ctx.fillStyle = '#f8fafc'; ctx.fillRect(x, y, w, h); if (imgData) lpDrawCover(ctx, imgData.imgEl, x, y, w, h, s); }
+        ctx.save(); ctx.strokeStyle = cutColor; ctx.lineWidth = 0.35*mm; ctx.setLineDash([2.2*mm, 1.5*mm]); ctx.strokeRect(x, y, w, h); ctx.restore();
       });
-      canvas.toBlob((blob) => { if (!blob) return; const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = `craftkita-${lpState.activeProduct}-A4.png`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }, 'image/png');
+      const a = document.createElement('a'); a.download = `craftkita-layout-${lpState.activeProduct}-A4.png`; a.href = c.toDataURL('image/png'); a.click(); showToast('PNG A4 diunduh', 'success');
     }
     function renderLayoutPage(main) {
-      if (!lpState.slots.length) lpBuildSlots();
-      const prodBtnCls = (k) => `h-9 px-3 rounded-xl text-xs font-bold transition ${lpState.activeProduct === k ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-sm' : 'glass-soft text-slate-600 dark:text-slate-300'}`;
+      lpBuildSlots();
+      const isPol = lpState.activeProduct === 'polaroid';
+      const presets = ['#ffffff', '#fdf6ec', '#f8fafc', '#1e293b', '#fbcfe8', '#fde68a', '#bae6fd'];
       main.innerHTML = `<div class="space-y-4 animate-fade">
-        <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Layout Program</h2><span id="lp-count-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-700">8 pcs</span></div>
-        <div class="glass rounded-3xl p-4 space-y-3">
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" onclick="lpSelectProduct('polaroid')" class="${prodBtnCls('polaroid')}">2R (8)</button>
-            <button type="button" onclick="lpSelectProduct('ganci_rect')" class="${prodBtnCls('ganci_rect')}">3,2×5,2 (20)</button>
-            <button type="button" onclick="lpSelectProduct('ganci_sq')" class="${prodBtnCls('ganci_sq')}">3,3×3,3 (35)</button>
+        <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Layout Program</h2><span id="lp-count-badge" class="px-3 py-1 rounded-full text-xs font-bold glass text-sky-700 dark:text-sky-300">0 pcs</span></div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-5 glass rounded-3xl p-4 space-y-3">
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="lpSelectProduct('polaroid')" class="h-10 rounded-xl text-xs font-bold ${lpState.activeProduct === 'polaroid' ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white' : 'glass-soft'}">Polaroid</button>
+              <button type="button" onclick="lpSelectProduct('ganci_rect')" class="h-10 rounded-xl text-xs font-bold ${lpState.activeProduct === 'ganci_rect' ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white' : 'glass-soft'}">3,2&times;5,2</button>
+              <button type="button" onclick="lpSelectProduct('ganci_sq')" class="h-10 rounded-xl text-xs font-bold ${lpState.activeProduct === 'ganci_sq' ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white' : 'glass-soft'}">3,3&times;3,3</button>
+            </div>
+            <label class="h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">${icon('upload', 'w-4 h-4')}<span>Upload Foto</span><input type="file" accept="image/*" multiple class="hidden" onchange="lpOnPhotosUpload(event)" /></label>
+            ${isPol ? `<div class="p-3 rounded-2xl glass-soft space-y-2"><div class="flex items-center justify-between text-xs"><span class="font-bold">Bingkai</span><div class="flex items-center gap-1.5"><input id="lp-frame-bg" type="color" value="${escapeHtml(lpState.frameBg)}" oninput="lpSetFrameBg(this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent" /><span id="lp-frame-bg-hex" class="font-mono text-[11px]">${escapeHtml(lpState.frameBg.toUpperCase())}</span></div></div><div class="flex flex-wrap gap-1.5">${presets.map(c => `<button type="button" onclick="lpSetFrameBg('${c}')" class="w-6 h-6 rounded-full border border-slate-300" style="background:${c}"></button>`).join('')}</div><div class="flex gap-1.5 pt-1"><label class="flex-1 h-8 rounded-xl glass-soft text-[11px] font-bold flex items-center justify-center cursor-pointer">BG Custom<input type="file" accept="image/*" class="hidden" onchange="lpOnFrameBgUpload(event)" /></label>${lpState.customFrameBg ? `<button type="button" onclick="lpClearFrameBg()" class="h-8 px-2.5 rounded-xl bg-rose-50 text-rose-600 text-[11px] font-bold">Hapus</button>` : ''}</div></div>` : ''}
+            <div class="p-3 rounded-2xl glass-soft space-y-2"><div class="flex items-center justify-between text-xs"><span id="lp-active-slot-badge" class="font-bold text-sky-600">Slot 1</span><span id="lp-zoom-val" class="font-mono font-bold">1.00&times;</span></div><input id="lp-zoom-slider" type="range" min="1" max="3" step="0.05" value="1" oninput="lpSetZoom(this.value)" class="w-full accent-sky-500" /><button type="button" onclick="lpResetActiveSlot()" class="w-full h-8 rounded-xl glass-soft text-[11px] font-bold">Reset Slot</button></div>
+            <div class="grid grid-cols-2 gap-2"><button type="button" onclick="lpClearAll()" class="h-10 rounded-xl glass-soft text-xs font-bold">Bersihkan</button><button type="button" onclick="lpExportA4PNG()" class="h-10 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold">Export PNG</button></div>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="h-10 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">${icon('upload', 'w-4 h-4')}<span>Upload</span><input id="lp-file-input" type="file" accept="image/*" multiple onchange="lpOnPhotosUpload(event)" class="hidden" /></label>
-            <button type="button" onclick="lpClearPhotos()" class="h-10 px-3.5 rounded-xl glass-soft text-xs font-bold text-rose-600">Hapus</button>
-            <button type="button" onclick="lpExportPNG()" class="h-10 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold flex items-center gap-1.5 ml-auto">${icon('download', 'w-4 h-4')}<span>PNG A4</span></button>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
-            <div class="flex items-center gap-2.5 text-xs"><input id="lp-frame-bg" type="color" value="${escapeHtml(lpState.frameBg)}" oninput="lpSetFrameBg(this.value)" class="w-9 h-8 rounded cursor-pointer border-0 bg-transparent" /><span id="lp-frame-bg-hex" class="font-mono text-[11px] font-bold">${escapeHtml(lpState.frameBg.toUpperCase())}</span><label class="h-8 px-2.5 rounded-lg glass-soft text-[11px] font-bold flex items-center cursor-pointer ml-auto">BG<input id="lp-frame-bg-file" type="file" accept="image/*" onchange="lpOnFrameBgUpload(event)" class="hidden" /></label>${lpState.customFrameBg ? `<button type="button" onclick="lpClearFrameBg()" class="h-8 px-2 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">Reset</button>` : ''}</div>
-            <div class="flex items-center gap-2.5 text-xs"><span id="lp-active-slot-badge" class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 font-bold">Slot 1</span><input id="lp-zoom-slider" type="range" min="1" max="3" step="0.05" value="1" oninput="lpOnZoomInput(this.value)" class="flex-1 accent-sky-500" /><span id="lp-zoom-val" class="font-mono font-bold w-11 text-right">1.00×</span><button type="button" onclick="lpResetActiveSlot()" class="h-8 px-2.5 rounded-lg glass-soft text-[11px] font-bold">Reset</button></div>
-          </div>
+          <div class="lg:col-span-7 glass rounded-3xl p-4"><div id="lp-stage-wrap" class="stage-wrap"><div id="lp-sheet" class="sheet"></div></div></div>
         </div>
-        <div class="glass rounded-3xl p-3 sm:p-5"><div id="lp-stage-wrap" class="stage-wrap"><div id="lp-sheet" class="sheet"></div></div></div>
       </div>`;
-      lpRenderSheet();
+      lpRenderSheet(); lpSyncSlotControls();
       if (lpResizeObserver) { try { lpResizeObserver.disconnect(); } catch (e) {} }
       const wrap = document.getElementById('lp-stage-wrap');
       if (wrap && typeof ResizeObserver !== 'undefined') { lpResizeObserver = new ResizeObserver(() => lpFitSheet()); lpResizeObserver.observe(wrap); }
@@ -2488,32 +2672,29 @@
 
     // ==================== MORE MENU ====================
     function renderMorePage(main) {
-      const items = isAdminLoggedIn
-        ? [
-            { id: 'pendataan', label: 'Pendataan', icon: 'fileSpreadsheet' },
-            { id: 'layout', label: 'Layout Program', icon: 'layout' },
-            { id: 'orders', label: 'Riwayat Nota', icon: 'receipt' },
-            { id: 'cashflow', label: 'Arus Kas', icon: 'wallet' },
-            { id: 'settings', label: 'Pengaturan', icon: 'settings' }
-          ]
-        : [
-            { id: 'layout', label: 'Layout Program', icon: 'layout' },
-            { id: 'admin-login', label: 'Login Admin', icon: 'lock' }
-          ];
-      main.innerHTML = `<div class="space-y-3 animate-fade"><h2 class="text-lg font-bold">Lainnya</h2><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${items.map(it => `<button type="button" onclick="${it.id === 'admin-login' ? 'openAdminLoginModal()' : `navigate('${it.id}')`}" class="glass rounded-2xl p-4 flex items-center gap-3.5 text-left hover:border-sky-400 transition"><div class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400 flex items-center justify-center shrink-0">${icon(it.icon, 'w-5 h-5')}</div><div class="min-w-0 flex-1 font-bold text-sm">${escapeHtml(it.label)}</div>${icon('chevronRight', 'w-4 h-4 text-slate-400')}</button>`).join('')}</div></div>`;
+      const items = [
+        { id: 'pendataan', label: 'Pendataan', icon: 'fileSpreadsheet' },
+        { id: 'tx_status', label: 'Status Transaksi', icon: 'receipt' },
+        { id: 'layout', label: 'Layout Program', icon: 'layout' }
+      ];
+      if (isAdminLoggedIn) {
+        items.push({ id: 'orders', label: 'Riwayat Nota', icon: 'receipt' }, { id: 'cashflow', label: 'Arus Kas', icon: 'wallet' }, { id: 'settings', label: 'Pengaturan', icon: 'settings' });
+      }
+      main.innerHTML = `<div class="space-y-4 animate-fade"><h2 class="text-lg sm:text-xl font-bold">Menu</h2><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${items.map(it => `<button type="button" onclick="navigate('${it.id}')" class="glass rounded-2xl p-4 flex items-center justify-between text-left hover:border-sky-400 transition"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-500/20 text-sky-600 flex items-center justify-center">${icon(it.icon, 'w-5 h-5')}</div><div class="font-bold text-sm">${escapeHtml(it.label)}</div></div>${icon('chevronRight', 'w-4 h-4 text-slate-400')}</button>`).join('')}</div>${!isAdminLoggedIn ? `<button type="button" onclick="openAdminLoginModal()" class="w-full h-11 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-xs flex items-center justify-center gap-2">${icon('lock', 'w-4 h-4')}<span>Login Admin</span></button>` : ''}</div>`;
     }
 
-    // ==================== BOOT ====================
-    document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('desktop-brand-icon').innerHTML = icon('sparkles', 'w-5 h-5');
-      document.getElementById('mobile-brand-icon').innerHTML = icon('sparkles', 'w-4 h-4');
+    // ==================== INIT ====================
+    (function initApp() {
+      const brandSvg = icon('sparkles', 'w-5 h-5');
+      const dBrand = document.getElementById('desktop-brand-icon');
+      const mBrand = document.getElementById('mobile-brand-icon');
+      if (dBrand) dBrand.innerHTML = brandSvg;
+      if (mBrand) mBrand.innerHTML = brandSvg;
       applyTheme(safeGetStorage(THEME_KEY) === 'dark');
       renderNavs();
       renderPage();
       checkSupabaseConnection();
-      document.getElementById('modal-root').addEventListener('click', e => { if (e.target.id === 'modal-root') closeModal(); });
-      document.getElementById('confirm-root').addEventListener('click', e => { if (e.target.id === 'confirm-root') e.currentTarget.classList.add('hidden'); });
-    });
+    })();
   </script>
 </body>
 </html>
