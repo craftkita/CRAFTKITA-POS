@@ -123,7 +123,10 @@
           <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-white flex items-center justify-center shadow-lg shadow-sky-500/25 shrink-0" id="desktop-brand-icon"></div>
           <div class="min-w-0">
             <h1 class="font-extrabold text-base tracking-tight truncate">craftkita.id</h1>
-            <p class="text-[11px] font-medium text-sky-600 dark:text-sky-400 truncate">Point Of Sales V3.1</p>
+            <div id="desktop-sb-status" class="flex items-center gap-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400 truncate">
+              <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+              <span class="truncate">Tidak terhubung Supabase</span>
+            </div>
           </div>
         </div>
         <nav id="desktop-nav" class="flex-1 overflow-y-auto py-4 space-y-1.5"></nav>
@@ -148,7 +151,10 @@
             <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-white flex items-center justify-center shadow-md shadow-sky-500/25 shrink-0" id="mobile-brand-icon"></div>
             <div class="min-w-0">
               <div class="font-extrabold text-sm leading-tight truncate">craftkita.id</div>
-              <div id="mobile-role-subtitle" class="text-[11px] font-medium text-sky-600 dark:text-sky-400 truncate">Mode User &bull; POS V3.1</div>
+              <div id="mobile-sb-status" class="flex items-center gap-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400 truncate">
+                <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                <span class="truncate">Tidak terhubung Supabase</span>
+              </div>
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
@@ -225,6 +231,41 @@
       safeSetStorage(SUPABASE_CONFIG_KEY, JSON.stringify(cfg));
     }
     let supabaseClient = null;
+    let supabaseStatusState = 'disconnected'; // 'disconnected' | 'checking' | 'connected' | 'error'
+
+    function updateSupabaseHeaderStatus(status, customText) {
+      supabaseStatusState = status || 'disconnected';
+      let dotCls = 'bg-rose-500';
+      let textCls = 'text-rose-600 dark:text-rose-400';
+      let label = customText || 'Tidak terhubung Supabase';
+
+      if (status === 'connected') {
+        dotCls = 'bg-emerald-500';
+        textCls = 'text-emerald-600 dark:text-emerald-400';
+        label = customText || 'Terhubung ke Supabase';
+      } else if (status === 'checking') {
+        dotCls = 'bg-amber-400 animate-pulse';
+        textCls = 'text-amber-600 dark:text-amber-400';
+        label = customText || 'Mengecek Supabase...';
+      } else if (status === 'error') {
+        dotCls = 'bg-rose-500';
+        textCls = 'text-rose-600 dark:text-rose-400';
+        label = customText || 'Gagal terhubung Supabase';
+      }
+
+      const html = `<span class="w-2 h-2 rounded-full ${dotCls} shrink-0"></span><span class="truncate">${escapeHtml(label)}</span>`;
+      const dEl = document.getElementById('desktop-sb-status');
+      const mEl = document.getElementById('mobile-sb-status');
+      if (dEl) {
+        dEl.className = `flex items-center gap-1.5 text-[11px] font-semibold ${textCls} truncate`;
+        dEl.innerHTML = html;
+      }
+      if (mEl) {
+        mEl.className = `flex items-center gap-1.5 text-[11px] font-semibold ${textCls} truncate`;
+        mEl.innerHTML = html;
+      }
+    }
+
     function getSupabaseClient() {
       const cfg = getSupabaseCfg();
       if (!cfg.url || !cfg.key || typeof window.supabase === 'undefined') return null;
@@ -236,9 +277,33 @@
       }
     }
 
+    async function checkSupabaseConnection() {
+      const cfg = getSupabaseCfg();
+      if (!cfg.url || !cfg.key) {
+        updateSupabaseHeaderStatus('disconnected', 'Tidak terhubung Supabase');
+        return false;
+      }
+      const client = getSupabaseClient();
+      if (!client) {
+        updateSupabaseHeaderStatus('error', 'SDK Supabase gagal dimuat');
+        return false;
+      }
+      updateSupabaseHeaderStatus('checking', 'Mengecek Supabase...');
+      try {
+        const { error } = await client.from('craftkita_store').select('id').limit(1);
+        if (error) throw error;
+        updateSupabaseHeaderStatus('connected', 'Terhubung ke Supabase');
+        return true;
+      } catch (err) {
+        updateSupabaseHeaderStatus('error', 'Tidak terhubung Supabase');
+        return false;
+      }
+    }
+
     async function pushStateToSupabase(silent) {
       const client = getSupabaseClient();
       if (!client) {
+        updateSupabaseHeaderStatus('disconnected', 'Tidak terhubung Supabase');
         if (!silent) showToast('Supabase belum dikonfigurasi atau CDN gagal dimuat.', 'warning');
         return false;
       }
@@ -249,9 +314,11 @@
           updated_at: new Date().toISOString()
         });
         if (error) throw error;
+        updateSupabaseHeaderStatus('connected', 'Terhubung ke Supabase');
         if (!silent) showToast('Data berhasil di-upload ke Supabase!', 'success');
         return true;
       } catch (err) {
+        updateSupabaseHeaderStatus('error', 'Gagal terhubung Supabase');
         if (!silent) showToast('Gagal upload ke Supabase: ' + (err.message || err), 'error');
         return false;
       }
@@ -260,6 +327,7 @@
     async function pullStateFromSupabase() {
       const client = getSupabaseClient();
       if (!client) {
+        updateSupabaseHeaderStatus('disconnected', 'Tidak terhubung Supabase');
         showToast('Supabase belum dikonfigurasi.', 'warning');
         return false;
       }
@@ -270,6 +338,7 @@
           .eq('id', 'main_pos')
           .maybeSingle();
         if (error) throw error;
+        updateSupabaseHeaderStatus('connected', 'Terhubung ke Supabase');
         if (!data || !data.data) {
           showToast('Belum ada data di cloud Supabase.', 'info');
           return false;
@@ -281,6 +350,7 @@
         renderPage();
         return true;
       } catch (err) {
+        updateSupabaseHeaderStatus('error', 'Gagal terhubung Supabase');
         showToast('Gagal tarik dari Supabase: ' + (err.message || err), 'error');
         return false;
       }
@@ -295,23 +365,28 @@
       const statusEl = document.getElementById('sb-status');
       if (!url || !key) {
         if (statusEl) statusEl.textContent = 'Belum terhubung (URL/Key kosong)';
+        updateSupabaseHeaderStatus('disconnected', 'Tidak terhubung Supabase');
         showToast('Konfigurasi Supabase dikosongkan.', 'info');
         return;
       }
       const client = getSupabaseClient();
       if (!client) {
         if (statusEl) statusEl.textContent = 'Gagal memuat SDK Supabase';
+        updateSupabaseHeaderStatus('error', 'SDK Supabase gagal dimuat');
         showToast('SDK Supabase belum termuat.', 'error');
         return;
       }
       if (statusEl) statusEl.textContent = 'Menguji koneksi...';
+      updateSupabaseHeaderStatus('checking', 'Mengecek Supabase...');
       try {
         const { error } = await client.from('craftkita_store').select('id').limit(1);
         if (error) throw error;
         if (statusEl) statusEl.textContent = 'Terhubung ke Supabase';
+        updateSupabaseHeaderStatus('connected', 'Terhubung ke Supabase');
         showToast('Koneksi Supabase berhasil!', 'success');
       } catch (err) {
         if (statusEl) statusEl.textContent = 'Gagal: ' + (err.message || 'Cek tabel craftkita_store');
+        updateSupabaseHeaderStatus('error', 'Tidak terhubung Supabase');
         showToast('Koneksi gagal: ' + (err.message || err), 'error');
       }
     }
@@ -715,8 +790,6 @@
           ? `<button type="button" onclick="handleAdminLogout()" class="w-full h-10 px-3 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 flex items-center justify-between text-xs font-bold transition hover:bg-emerald-100/70"><span class="flex items-center gap-2">${icon('shield', 'w-4 h-4')}<span>Admin Aktif &bull; Keluar</span></span>${icon('logOut', 'w-3.5 h-3.5')}</button>`
           : `<button type="button" onclick="openAdminLoginModal()" class="w-full h-10 px-3 rounded-2xl glass-soft hover:bg-sky-50 dark:hover:bg-slate-800 flex items-center justify-center gap-2 text-xs font-bold text-sky-700 dark:text-sky-300 transition">${icon('lock', 'w-3.5 h-3.5')}<span>Login Admin</span></button>`;
       }
-      const mSub = document.getElementById('mobile-role-subtitle');
-      if (mSub) mSub.textContent = isAdminLoggedIn ? 'Mode Admin • POS V3.1' : 'Mode User • POS V3.1';
       const mAdminBtn = document.getElementById('mobile-admin-btn');
       if (mAdminBtn) {
         mAdminBtn.className = isAdminLoggedIn
@@ -1396,11 +1469,22 @@
     // ==================== PENGATURAN + SUPABASE (ADMIN) ====================
     function renderSettingsPage(main) {
       const cfg = getSupabaseCfg();
+      const sbBadgeCls = supabaseStatusState === 'connected'
+        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+        : supabaseStatusState === 'checking'
+          ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
+          : 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300';
+      const sbBadgeText = supabaseStatusState === 'connected'
+        ? 'Terhubung ke Supabase'
+        : supabaseStatusState === 'checking'
+          ? 'Mengecek...'
+          : (cfg.url && cfg.key ? 'Tidak terhubung' : 'Belum Diatur');
+
       main.innerHTML = `<div class="space-y-4 animate-fade">
         <div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Pengaturan</h2><p class="text-xs text-emerald-600 font-semibold">Mode Administrator Aktif</p></div><button type="button" onclick="handleAdminLogout()" class="h-9 px-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 text-xs font-bold">Keluar Mode Admin</button></div>
 
         <form onsubmit="saveAndTestSupabase(event)" class="glass rounded-3xl p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2">${icon('cloud', 'w-5 h-5 text-sky-500')}<h3 class="font-bold text-sm sm:text-base">Koneksi Supabase Cloud</h3></div><span id="sb-status" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${cfg.url && cfg.key ? 'bg-sky-100 text-sky-700' : 'bg-slate-200 text-slate-600'}">${cfg.url && cfg.key ? 'Tersimpan' : 'Belum Diatur'}</span></div>
+          <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2">${icon('cloud', 'w-5 h-5 text-sky-500')}<h3 class="font-bold text-sm sm:text-base">Koneksi Supabase Cloud</h3></div><span id="sb-status" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${sbBadgeCls}">${sbBadgeText}</span></div>
           <p class="text-[11px] text-slate-500">Isi <b>Project URL</b> &amp; <b>Anon Key</b> Supabase Anda. Buat tabel <code>craftkita_store (id text primary key, data jsonb, updated_at timestamptz)</code> di SQL Editor.</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label class="block text-xs font-semibold mb-1">Supabase Project URL</label><input id="sb-url" value="${escapeHtml(cfg.url)}" placeholder="https://xxxx.supabase.co" class="w-full h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-xs" /></div>
@@ -1480,6 +1564,7 @@
       if (modalRoot) modalRoot.addEventListener('click', e => { if (e.target === modalRoot) closeModal(); });
       renderNavs();
       renderPage();
+      checkSupabaseConnection();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
     else initApp();
