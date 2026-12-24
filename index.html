@@ -1588,6 +1588,19 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
     else initApp();
-  </script>
+  </script><script>
+  (function () {
+    const box = document.createElement('pre');
+    box.id = 'debug-log';
+    box.style.cssText = 'position:fixed;bottom:76px;left:12px;right:12px;max-height:140px;overflow:auto;z-index:9999;background:#0f172a;color:#fda4af;font-size:11px;padding:8px;border-radius:10px;border:1px solid #f43f5e;';
+    document.body.appendChild(box);
+    const push = (tag, msg) => { box.textContent += `[${tag}] ${msg}\n`; };
+    window.addEventListener('error', e => push('ERR', `${e.message} @ ${e.lineno}`));
+    window.addEventListener('unhandledrejection', e => push('PROMISE', e.reason?.message || e.reason));
+    const origErr = console.error;
+    console.error = (...args) => { push('CONSOLE', args.map(a => a?.message || JSON.stringify(a)).join(' ')); origErr.apply(console, args); };
+  })();
+</script>
+
 </body>
 </html>
