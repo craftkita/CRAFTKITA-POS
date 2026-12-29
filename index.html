@@ -290,7 +290,7 @@
             <h1 class="font-extrabold text-sm tracking-tight truncate">CRAFTKITA | P.O.S v3.5</h1>
             <div id="desktop-sb-status" class="flex items-center gap-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400 truncate">
               <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
-              <span class="truncate">Supabase Offline</span>
+              <span class="truncate">Firebase Offline</span>
             </div>
           </div>
         </div>
@@ -318,7 +318,7 @@
               <div class="font-extrabold text-xs sm:text-sm leading-tight truncate">CRAFTKITA | P.O.S v3.5</div>
               <div id="mobile-sb-status" class="flex items-center gap-1.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400 truncate">
                 <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
-                <span class="truncate">Supabase Offline</span>
+                <span class="truncate">Firebase Offline</span>
               </div>
             </div>
           </div>
@@ -490,11 +490,12 @@
       try {
         const data = await window.__fb.pullState();
         updateSupabaseHeaderStatus('connected', 'Firebase Online');
-        if (!data || !data.data) {
-          if (!silent) showToast('Belum ada data di Firebase.', 'info');
+        const payload = data && (data.data || (Array.isArray(data.products) ? data : null));
+        if (!payload) {
+          if (!silent) showToast('Belum ada data valid di Firebase.', 'info');
           return false;
         }
-        state = sanitizeState(data.data);
+        state = sanitizeState(payload);
         ui.opnameDraft = {};
         safeSetStorage(STORAGE_KEY, JSON.stringify(state));
         if (!silent) showToast('Data ditarik dari Firebase.', 'success');
@@ -1156,7 +1157,7 @@
     async function handleProofUpload(e, kind, id) {
       const file = e.target.files?.[0];
       if (!file) return;
-      showToast('Mengupload bukti ke Supabase...', 'info');
+      showToast('Mengupload bukti ke Firebase...', 'info');
       try {
         const { url, path } = await uploadProofToSupabase(file, kind === 'order' ? 'orders' : 'materials', id);
         if (kind === 'order') {
@@ -2410,19 +2411,24 @@
 
       main.innerHTML = `<div class="space-y-4 animate-fade">
         <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight">Pengaturan</h2><button type="button" onclick="handleAdminLogout()" class="h-9 px-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 text-xs font-bold">Keluar</button></div>
-        <form onsubmit="saveAndTestSupabase(event)" class="glass rounded-3xl p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2">${icon('cloud', 'w-5 h-5 text-sky-500')}<h3 class="font-bold text-sm sm:text-base">Supabase</h3></div><span id="sb-status" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${sbBadgeCls}">${sbBadgeText}</span></div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input id="sb-url" value="${escapeHtml(cfg.url)}" placeholder="Project URL" class="h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-xs" />
-            <input id="sb-key" type="password" value="${escapeHtml(cfg.key)}" placeholder="Anon Key" class="h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-xs" />
+        <div class="glass rounded-3xl p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">${icon('cloud', 'w-5 h-5 text-sky-500')}<h3 class="font-bold text-sm sm:text-base">Firebase (craftkita-pos)</h3></div>
+            <span id="sb-status" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${sbBadgeCls}">${sbBadgeText}</span>
           </div>
-          <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer"><input id="sb-auto" type="checkbox" ${cfg.autoSync ? 'checked' : ''} class="w-4 h-4 accent-sky-500" /><span>Auto-sync</span></label>
+          <div class="text-xs text-slate-500 dark:text-slate-400">
+            Koleksi: <span class="font-mono font-semibold">craftkita_store/main_pos</span>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+            <input id="sb-auto" type="checkbox" ${cfg.autoSync ? 'checked' : ''} onchange="saveSupabaseCfg({ autoSync: this.checked })" class="w-4 h-4 accent-sky-500" />
+            <span>Auto-sync</span>
+          </label>
           <div class="flex flex-wrap gap-2">
-            <button type="submit" class="h-10 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold">Tes</button>
+            <button type="button" onclick="checkSupabaseConnection()" class="h-10 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold">Tes</button>
             <button type="button" onclick="pushStateToSupabase(false)" class="h-10 px-4 rounded-xl glass-soft text-xs font-bold text-emerald-600 flex items-center gap-1.5">${icon('upload', 'w-4 h-4')}<span>Push</span></button>
-            <button type="button" onclick="pullStateFromSupabase()" class="h-10 px-4 rounded-xl glass-soft text-xs font-bold text-sky-600 flex items-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Pull</span></button>
+            <button type="button" onclick="pullStateFromSupabase(false)" class="h-10 px-4 rounded-xl glass-soft text-xs font-bold text-sky-600 flex items-center gap-1.5">${icon('download', 'w-4 h-4')}<span>Pull</span></button>
           </div>
-        </form>
+        </div>
         <form onsubmit="saveSettingsForm(event)" class="glass rounded-3xl p-4 sm:p-5 space-y-3">
           <h3 class="font-bold text-sm sm:text-base">Toko</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><input id="st-name" value="${escapeHtml(state.settings.storeName)}" placeholder="Nama Toko" class="h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /><input id="st-wa" value="${escapeHtml(state.settings.whatsapp)}" placeholder="WhatsApp" class="h-10 px-3 rounded-xl bg-white/90 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sm" /></div>
@@ -2663,7 +2669,7 @@
         await setDoc(doc(dbInstance, 'craftkita_store', 'main_pos'), {
           data: stateObj,
           updated_at: new Date().toISOString()
-        }, { merge: true });
+        });
       },
       pullState: async () => {
         const snap = await getDoc(doc(dbInstance, 'craftkita_store', 'main_pos'));
