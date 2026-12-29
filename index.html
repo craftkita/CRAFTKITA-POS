@@ -28,6 +28,31 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module">
+    // Import the functions you need from the SDKs you need
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+
+    // Your web app's Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyCH06hLqvJeed5PPmlWyrgFndJx7uVZSOY",
+      authDomain: "craftkita-pos.firebaseapp.com",
+      projectId: "craftkita-pos",
+      storageBucket: "craftkita-pos.firebasestorage.app",
+      messagingSenderId: "280200220744",
+      appId: "1:280200220744:web:edc84b3f01eac9fc78087d",
+      measurementId: "G-7XPC25X7ZG"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    let analytics = null;
+    try {
+      analytics = getAnalytics(app);
+    } catch (e) {}
+    window.firebaseApp = app;
+    window.firebaseAnalytics = analytics;
+  </script>
   <style>
     :root {
       --bg-light:
