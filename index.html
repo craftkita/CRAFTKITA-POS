@@ -2629,9 +2629,32 @@
       renderNavs();
       renderPage();
       const hadLocal = !!safeGetStorage(STORAGE_KEY);
+      let unsubRealtime = null;
       const runCloudInit = () => {
-        checkSupabaseConnection().then(ok => {
-          if (ok && !hadLocal) pullStateFromSupabase(true);
+        checkSupabaseConnection().then(async (ok) => {
+          if (!ok) return;
+          const localEmpty = !hadLocal || (Array.isArray(state.orders) && state.orders.length === 0);
+          if (localEmpty) {
+            await pullStateFromSupabase(true);
+          }
+          if (window.__fb && typeof window.__fb.subscribeState === 'function' && !unsubRealtime) {
+            unsubRealtime = window.__fb.subscribeState((remoteDoc) => {
+              const cfg = getSupabaseCfg();
+              if (!cfg.autoSync) return;
+              const remoteTs = remoteDoc.updated_at || '';
+              if (remoteTs && remoteTs === window.__lastPushedAt) return;
+              if (remoteTs && remoteTs === window.__lastAppliedRemoteAt) return;
+              const payload = remoteDoc.data || (Array.isArray(remoteDoc.products) ? remoteDoc : null);
+              if (!payload) return;
+              window.__lastAppliedRemoteAt = remoteTs;
+              state = sanitizeState(payload);
+              safeSetStorage(STORAGE_KEY, JSON.stringify(state));
+              updateSupabaseHeaderStatus('connected', 'Firebase Online');
+              if (ui.page !== 'pos' && ui.page !== 'layout') {
+                renderPage();
+              }
+            });
+          }
         });
       };
       if (window.__fb) runCloudInit();
@@ -2642,7 +2665,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
-    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
     import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
     const DEFAULT_FIREBASE_CONFIG = {
@@ -2666,14 +2689,29 @@
         return { exists: snap.exists(), data: snap.exists() ? snap.data() : null };
       },
       pushState: async (stateObj) => {
+        const ts = new Date().toISOString();
+        window.__lastPushedAt = ts;
         await setDoc(doc(dbInstance, 'craftkita_store', 'main_pos'), {
           data: stateObj,
-          updated_at: new Date().toISOString()
+          updated_at: ts
         });
+        return ts;
       },
       pullState: async () => {
         const snap = await getDoc(doc(dbInstance, 'craftkita_store', 'main_pos'));
         return snap.exists() ? snap.data() : null;
+      },
+      subscribeState: (onRemoteData) => {
+        return onSnapshot(doc(dbInstance, 'craftkita_store', 'main_pos'), (snap) => {
+          if (snap.exists()) {
+            const d = snap.data();
+            if (d && (d.data || Array.isArray(d.products))) {
+              onRemoteData(d);
+            }
+          }
+        }, (err) => {
+          console.error('onSnapshot error:', err);
+        });
       },
       uploadProof: async (blob, folder, safeId) => {
         const path = `${folder}/${safeId}-${Date.now()}.jpg`;
