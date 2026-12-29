@@ -27,32 +27,6 @@
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script type="module">
-    // Import the functions you need from the SDKs you need
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
-
-    // Your web app's Firebase configuration
-    const firebaseConfig = {
-      apiKey: "AIzaSyCH06hLqvJeed5PPmlWyrgFndJx7uVZSOY",
-      authDomain: "craftkita-pos.firebaseapp.com",
-      projectId: "craftkita-pos",
-      storageBucket: "craftkita-pos.firebasestorage.app",
-      messagingSenderId: "280200220744",
-      appId: "1:280200220744:web:edc84b3f01eac9fc78087d",
-      measurementId: "G-7XPC25X7ZG"
-    };
-
-    // Initialize Firebase
-    const app = initializeApp(firebaseConfig);
-    let analytics = null;
-    try {
-      analytics = getAnalytics(app);
-    } catch (e) {}
-    window.firebaseApp = app;
-    window.firebaseAnalytics = analytics;
-  </script>
   <style>
     :root {
       --bg-light:
@@ -382,10 +356,8 @@
     const LEGACY_KEYS = ['craftkita_pos_v6', 'craftkita_pos_v5', 'craftkita_pos_v4', 'craftkita_pos_v3'];
     const THEME_KEY = 'craftkita_theme';
     const ADMIN_PIN_KEY = 'craftkita_admin_pin';
-    const SUPABASE_CONFIG_KEY = 'craftkita_supabase_cfg';
+    const FIREBASE_CONFIG_KEY = 'craftkita_firebase_cfg';
     const PROOF_BUCKET = 'bukti-transaksi';
-    const DEFAULT_SUPABASE_URL = 'https://vvwktcxullsjfunhwcru.supabase.co';
-    const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ2d2t0Y3h1bGxzamZ1bmh3Y3J1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwOTM0ODAsImV4cCI6MjExMzY2OTQ4MH0.uLDLH7xBDDflEpa2ptaG4LAm4FmVmcjLgVzex3zhyGU';
     const DEFAULT_ADMIN_PIN = '1234';
     const DB_RESET_PIN_KEY = 'craftkita_db_reset_pin';
     const DEFAULT_DB_RESET_PIN = '9999';
@@ -430,36 +402,29 @@
 
     function getSupabaseCfg() {
       try {
-        const raw = safeGetStorage(SUPABASE_CONFIG_KEY);
-        if (!raw) {
-          return { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_ANON_KEY, autoSync: true };
-        }
+        const raw = safeGetStorage(FIREBASE_CONFIG_KEY);
+        if (!raw) return { autoSync: true };
         const parsed = JSON.parse(raw);
-        return {
-          url: String(parsed.url || DEFAULT_SUPABASE_URL).trim(),
-          key: String(parsed.key || DEFAULT_SUPABASE_ANON_KEY).trim(),
-          autoSync: parsed.autoSync !== undefined ? !!parsed.autoSync : true
-        };
+        return { autoSync: parsed.autoSync !== undefined ? !!parsed.autoSync : true };
       } catch (e) {
-        return { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_ANON_KEY, autoSync: true };
+        return { autoSync: true };
       }
     }
     function saveSupabaseCfg(cfg) {
-      safeSetStorage(SUPABASE_CONFIG_KEY, JSON.stringify(cfg));
+      safeSetStorage(FIREBASE_CONFIG_KEY, JSON.stringify({ autoSync: !!cfg.autoSync }));
     }
-    let supabaseClient = null;
     let supabaseStatusState = 'disconnected';
 
     function updateSupabaseHeaderStatus(status, customText) {
       supabaseStatusState = status || 'disconnected';
       let dotCls = 'bg-rose-500';
       let textCls = 'text-rose-600 dark:text-rose-400';
-      let label = customText || 'Supabase Offline';
+      let label = customText || 'Firebase Offline';
 
       if (status === 'connected') {
         dotCls = 'bg-emerald-500';
         textCls = 'text-emerald-600 dark:text-emerald-400';
-        label = customText || 'Supabase Online';
+        label = customText || 'Firebase Online';
       } else if (status === 'checking') {
         dotCls = 'bg-amber-400 animate-pulse';
         textCls = 'text-amber-600 dark:text-amber-400';
@@ -467,7 +432,7 @@
       } else if (status === 'error') {
         dotCls = 'bg-rose-500';
         textCls = 'text-rose-600 dark:text-rose-400';
-        label = customText || 'Supabase Error';
+        label = customText || 'Firebase Error';
       }
 
       const html = `<span class="w-2 h-2 rounded-full ${dotCls} shrink-0"></span><span class="truncate">${escapeHtml(label)}</span>`;
@@ -483,132 +448,76 @@
       }
     }
 
-    function getSupabaseClient() {
-      const cfg = getSupabaseCfg();
-      if (!cfg.url || !cfg.key || typeof window.supabase === 'undefined') return null;
-      try {
-        supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
-        return supabaseClient;
-      } catch (e) {
-        return null;
-      }
-    }
-
     async function checkSupabaseConnection() {
-      const cfg = getSupabaseCfg();
-      if (!cfg.url || !cfg.key) {
-        updateSupabaseHeaderStatus('disconnected', 'Supabase Offline');
-        return false;
-      }
-      const client = getSupabaseClient();
-      if (!client) {
-        updateSupabaseHeaderStatus('error', 'SDK Error');
+      if (!window.__fb) {
+        updateSupabaseHeaderStatus('checking', 'Memuat Firebase...');
         return false;
       }
       updateSupabaseHeaderStatus('checking', 'Syncing...');
       try {
-        const { error } = await client.from('craftkita_store').select('id').limit(1);
-        if (error) throw error;
-        updateSupabaseHeaderStatus('connected', 'Supabase Online');
+        await window.__fb.checkConnection();
+        updateSupabaseHeaderStatus('connected', 'Firebase Online');
         return true;
       } catch (err) {
-        console.error('Supabase connection error:', err);
-        const msg = err?.code === '42P01' ? 'Tabel Belum Ada' : 'Supabase Offline';
-        updateSupabaseHeaderStatus('error', msg);
+        console.error('Firebase connection error:', err);
+        updateSupabaseHeaderStatus('error', 'Firebase Error');
         return false;
       }
     }
 
     async function pushStateToSupabase(silent) {
-      const client = getSupabaseClient();
-      if (!client) {
-        updateSupabaseHeaderStatus('disconnected', 'Supabase Offline');
-        if (!silent) showToast('Supabase belum dikonfigurasi.', 'warning');
+      if (!window.__fb) {
+        if (!silent) showToast('Firebase belum siap.', 'warning');
         return false;
       }
       try {
-        const { error } = await client.from('craftkita_store').upsert({
-          id: 'main_pos',
-          data: state,
-          updated_at: new Date().toISOString()
-        });
-        if (error) throw error;
-        updateSupabaseHeaderStatus('connected', 'Supabase Online');
-        if (!silent) showToast('Upload ke Supabase berhasil.', 'success');
+        await window.__fb.pushState(state);
+        updateSupabaseHeaderStatus('connected', 'Firebase Online');
+        if (!silent) showToast('Upload ke Firebase berhasil.', 'success');
         return true;
       } catch (err) {
-        updateSupabaseHeaderStatus('error', 'Supabase Error');
+        updateSupabaseHeaderStatus('error', 'Firebase Error');
         if (!silent) showToast('Gagal upload: ' + (err.message || err), 'error');
         return false;
       }
     }
 
-    async function pullStateFromSupabase() {
-      const client = getSupabaseClient();
-      if (!client) {
-        updateSupabaseHeaderStatus('disconnected', 'Supabase Offline');
-        showToast('Supabase belum dikonfigurasi.', 'warning');
+    async function pullStateFromSupabase(silent) {
+      if (!window.__fb) {
+        if (!silent) showToast('Firebase belum siap.', 'warning');
         return false;
       }
       try {
-        const { data, error } = await client
-          .from('craftkita_store')
-          .select('data, updated_at')
-          .eq('id', 'main_pos')
-          .maybeSingle();
-        if (error) throw error;
-        updateSupabaseHeaderStatus('connected', 'Supabase Online');
+        const data = await window.__fb.pullState();
+        updateSupabaseHeaderStatus('connected', 'Firebase Online');
         if (!data || !data.data) {
-          showToast('Belum ada data di cloud.', 'info');
+          if (!silent) showToast('Belum ada data di Firebase.', 'info');
           return false;
         }
         state = sanitizeState(data.data);
         ui.opnameDraft = {};
         safeSetStorage(STORAGE_KEY, JSON.stringify(state));
-        showToast('Data ditarik dari Supabase.', 'success');
+        if (!silent) showToast('Data ditarik dari Firebase.', 'success');
         renderPage();
         return true;
       } catch (err) {
-        updateSupabaseHeaderStatus('error', 'Supabase Error');
-        showToast('Gagal tarik data: ' + (err.message || err), 'error');
+        updateSupabaseHeaderStatus('error', 'Firebase Error');
+        if (!silent) showToast('Gagal tarik data: ' + (err.message || err), 'error');
         return false;
       }
     }
 
     async function saveAndTestSupabase(e) {
       e.preventDefault();
-      const url = (document.getElementById('sb-url')?.value || '').trim();
-      const key = (document.getElementById('sb-key')?.value || '').trim();
       const autoSync = !!document.getElementById('sb-auto')?.checked;
-      saveSupabaseCfg({ url, key, autoSync });
+      saveSupabaseCfg({ autoSync });
       const statusEl = document.getElementById('sb-status');
-      if (!url || !key) {
-        if (statusEl) statusEl.textContent = 'Offline';
-        updateSupabaseHeaderStatus('disconnected', 'Supabase Offline');
-        return;
-      }
-      const client = getSupabaseClient();
-      if (!client) {
-        if (statusEl) statusEl.textContent = 'SDK Error';
-        updateSupabaseHeaderStatus('error', 'SDK Error');
-        return;
-      }
       if (statusEl) statusEl.textContent = 'Syncing...';
-      updateSupabaseHeaderStatus('checking', 'Syncing...');
-      try {
-        const { error } = await client.from('craftkita_store').select('id').limit(1);
-        if (error) throw error;
-        if (statusEl) statusEl.textContent = 'Online';
-        updateSupabaseHeaderStatus('connected', 'Supabase Online');
-        showToast('Koneksi Supabase berhasil.', 'success');
-      } catch (err) {
-        if (statusEl) statusEl.textContent = 'Error';
-        updateSupabaseHeaderStatus('error', 'Supabase Error');
-        showToast('Koneksi gagal: ' + (err.message || err), 'error');
-      }
+      const ok = await checkSupabaseConnection();
+      if (statusEl) statusEl.textContent = ok ? 'Online' : 'Error';
+      showToast(ok ? 'Koneksi Firebase berhasil.' : 'Koneksi Firebase gagal. Cek Firestore Rules.', ok ? 'success' : 'error');
     }
 
-    // ==================== SUPABASE STORAGE (BUKTI TRANSAKSI) ====================
     async function compressImageToBlob(file, maxWidth = 1080, quality = 0.75) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -632,18 +541,13 @@
     }
 
     async function uploadProofToSupabase(file, folder, refId) {
-      const client = getSupabaseClient();
-      if (!client) throw new Error('Supabase belum terhubung');
+      if (!window.__fb) throw new Error('Firebase belum siap');
       const blob = await compressImageToBlob(file);
       const safeId = String(refId || 'proof').replace(/[^a-zA-Z0-9_-]/g, '_');
-      const path = `${folder}/${safeId}-${Date.now()}.jpg`;
-      const { error } = await client.storage.from(PROOF_BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: true });
-      if (error) throw error;
-      const { data } = client.storage.from(PROOF_BUCKET).getPublicUrl(path);
-      return { url: data.publicUrl, path };
+      return await window.__fb.uploadProof(blob, folder, safeId);
     }
 
-    // ==================== MARKETPLACE FEE HELPERS ====================
+// ==================== MARKETPLACE FEE HELPERS ====================
     function getProductFees(p) {
       const platform = Number(p?.feePlatform) || 0;
       const ongkir = Number(p?.feeOngkir) || 0;
@@ -919,7 +823,7 @@
     function saveState() {
       safeSetStorage(STORAGE_KEY, JSON.stringify(state));
       const cfg = getSupabaseCfg();
-      if (cfg.autoSync && cfg.url && cfg.key) {
+      if (cfg.autoSync && window.__fb) {
         pushStateToSupabase(true);
       }
     }
@@ -2718,8 +2622,63 @@
       applyTheme(safeGetStorage(THEME_KEY) === 'dark');
       renderNavs();
       renderPage();
-      checkSupabaseConnection();
+      const hadLocal = !!safeGetStorage(STORAGE_KEY);
+      const runCloudInit = () => {
+        checkSupabaseConnection().then(ok => {
+          if (ok && !hadLocal) pullStateFromSupabase(true);
+        });
+      };
+      if (window.__fb) runCloudInit();
+      else window.addEventListener('craftkita:fb-ready', runCloudInit, { once: true });
     })();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
+
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCH06hLqvJeed5PPmlWyrgFndJx7uVZSOY",
+      authDomain: "craftkita-pos.firebaseapp.com",
+      projectId: "craftkita-pos",
+      storageBucket: "craftkita-pos.firebasestorage.app",
+      messagingSenderId: "280200220744",
+      appId: "1:280200220744:web:edc84b3f01eac9fc78087d",
+      measurementId: "G-7XPC25X7ZG"
+    };
+
+    const appInstance = initializeApp(DEFAULT_FIREBASE_CONFIG, 'craftkita_pos_app');
+    try { if (DEFAULT_FIREBASE_CONFIG.measurementId) getAnalytics(appInstance); } catch (e) {}
+    const dbInstance = getFirestore(appInstance);
+    const storageInstance = getStorage(appInstance);
+
+    window.__fb = {
+      checkConnection: async () => {
+        const snap = await getDoc(doc(dbInstance, 'craftkita_store', 'main_pos'));
+        return { exists: snap.exists(), data: snap.exists() ? snap.data() : null };
+      },
+      pushState: async (stateObj) => {
+        await setDoc(doc(dbInstance, 'craftkita_store', 'main_pos'), {
+          data: stateObj,
+          updated_at: new Date().toISOString()
+        }, { merge: true });
+      },
+      pullState: async () => {
+        const snap = await getDoc(doc(dbInstance, 'craftkita_store', 'main_pos'));
+        return snap.exists() ? snap.data() : null;
+      },
+      uploadProof: async (blob, folder, safeId) => {
+        const path = `${folder}/${safeId}-${Date.now()}.jpg`;
+        const storageRef = ref(storageInstance, path);
+        await uploadBytes(storageRef, blob, { contentType: 'image/jpeg' });
+        const url = await getDownloadURL(storageRef);
+        return { url, path };
+      }
+    };
+
+    window.dispatchEvent(new Event('craftkita:fb-ready'));
   </script>
 </body>
 </html>
